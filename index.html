@@ -1125,6 +1125,22 @@ main input[type=number]{padding-top:0!important;padding-bottom:0!important}
 }
 /* touch screens: no hover tooltips on the Home calendar (a tap opens the day instead) */
 @media (hover:none){.mcal .d[data-tip]::before{display:none!important}}
+/* ---------- Budget and Challenges on phones ---------- */
+@media (max-width:760px){
+  /* Budget: donut on top, full-width legend below */
+  .bud .donut{grid-template-columns:1fr;gap:20px}
+  .bud .dleg>div{height:32px}
+  .bud .dleg .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Challenges: name and progress on the first line, the 7 days on a full-width line below */
+  .gl .ghd,.gl .grow:not(.fin){grid-template-columns:repeat(7,minmax(0,1fr));column-gap:0}
+  .gl .ghd>span:first-child,.gl .ghd>span:last-child{display:none}
+  .gl .grow:not(.fin){padding:4px 16px 12px;row-gap:4px}
+  .gl .grow:not(.fin) .gn{grid-column:1/6;grid-row:1}
+  .gl .grow:not(.fin) .gp{grid-column:6/8;grid-row:1;padding-left:8px}
+  .gl .grow:not(.fin) .gc{grid-row:2;height:40px;border-radius:10px}
+  .gl .grow.fin{grid-template-columns:minmax(0,1fr) auto}
+  .gl .gp .bar{display:block}
+}
 /* ---------- phones (up to 760px): room for the bottom bar, safe areas, 44px tap targets, scrollable modals ---------- */
 @media (max-width:760px){
   main,main.fit{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
