@@ -63,6 +63,8 @@ The visual language, design rules and components of Pocketbook, and how design w
 - Home stacks into one column in the desktop reading order: Budget, Calendar, Challenges, Planner. The calendar's hover tips are off on touch screens (a tap opens the day).
 - Budget: the donut sits on top, with the legend full width below it.
 - Challenges: each card has the name, rule and progress on the first line and the 7 days across the full width below.
+- Planner list: 24px check circles and 56px rows. Each item has a ⋮⋮ handle (touch and drag to reorder) and a 44px "⋯" menu: Move up, Move down, Due date, Delete. A due date shows only once it is set.
+- Calendar: a week strip (‹ › or swipe it to change weeks; dots mark busy days) and an agenda from the selected day. It shows that day, then the days with something on over the next two weeks. Each entry has a time ("All day" / "Due"), a colour bar and a title. Tap an event to edit it, a task to open its list, or a day's heading for the full day (events, tasks, challenges). The month grid stays on the laptop.
 
 ---
 

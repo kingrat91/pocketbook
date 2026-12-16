@@ -1176,6 +1176,43 @@ main input[type=number]{padding-top:0!important;padding-bottom:0!important}
   .bud .bhead .head-actions>.btn.primary{position:absolute;top:-6px;right:0}
   .bud .bhead .head-actions:has(>.btn.primary:only-child){margin:0}
 }
+/* Planner list ⋯ menu and Calendar agenda: phones only */
+.imore,.calm{display:none}
+@media (max-width:760px){
+  .pld .item{min-height:56px;position:relative;gap:12px}
+  .pld .item .chk{width:24px;height:24px;border-radius:50%}
+  .pld .item .tools{display:none}
+  .pld .item .grip{display:grid;opacity:1;order:9;width:32px;height:44px;margin-right:-8px;touch-action:none;cursor:grab}
+  .pld .item .imore{display:grid;order:10;width:44px;height:44px;margin-right:-10px}
+  .pld .item input[type=date]:not(.set){position:absolute;right:56px;width:1px;height:1px;opacity:0;pointer-events:none}
+  .pld .item.ot{box-shadow:0 -2px 0 var(--accent)}.pld .item.ob{box-shadow:0 2px 0 var(--accent)}
+  .pld .item.lifted{z-index:5;background:#33266b;border-radius:12px;transition:none}
+  .imenu{position:absolute;right:0;top:calc(100% - 4px);z-index:20;width:208px;display:flex;flex-direction:column;padding:6px;border-radius:16px;background:rgba(22,18,40,.97);border:1px solid rgba(255,255,255,.12)}
+  .imenu button{height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--text);text-align:left}
+  .imenu button:hover{background:rgba(255,255,255,.06)}.imenu button:disabled{opacity:.35}.imenu .del{color:var(--bad)}.imenu .dv{margin:4px 0}
+  main .calpg>.grid,.calpg .head-actions>:not(.btn.primary){display:none!important}
+  .calm{display:block}
+  .calpg .bhead .head-actions{margin:0}
+  .cwk{display:grid;grid-template-columns:32px repeat(7,minmax(0,1fr)) 32px;align-items:center;gap:2px}
+  .cwk>.icon-btn{width:32px;height:32px}
+  .cwd{height:64px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted)}
+  .cwd b{font-size:16px;font-weight:500;color:var(--text);line-height:1}
+  .cwd i{width:4px;height:4px;border-radius:50%}.cwd i.on{background:var(--accent)}
+  .cwd.now:not(.sel) b{color:var(--accent)}
+  .cwd.sel{background:var(--accent-btn);color:var(--on-accent)}.cwd.sel b{color:var(--on-accent)}.cwd.sel i.on{background:var(--on-accent)}
+  .ctoday{display:flex;justify-content:flex-end;margin-top:8px}
+  .aday{margin-top:16px}
+  .adh{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:32px;align-items:center;font-size:12px;color:var(--muted);text-align:left}
+  .adh.now{color:var(--text);font-weight:500}
+  .ait{display:flex;align-items:center;gap:12px;width:calc(100% + 24px);min-height:52px;margin:0 -12px;padding:4px 12px;border-radius:12px;text-align:left}
+  .ait:hover,.ait:active{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+  .ait .tm{width:48px;flex:none;font-size:12px;color:var(--muted)}
+  .ait .abar{width:4px;align-self:stretch;margin:6px 0;border-radius:4px;flex:none}.ait .abar.tk{background:color-mix(in srgb,var(--accent) 45%,#fff)}
+  .ait .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .ait .t b{font-weight:400;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ait .t span{font-size:12px;color:var(--muted)}.ait.done b{text-decoration:line-through;color:var(--muted)}
+  .aemp{font-size:12px;color:var(--muted);min-height:32px;display:flex;align-items:center}
+}
 /* ---------- phones (up to 760px): room for the bottom bar, safe areas, 44px tap targets, scrollable modals ---------- */
 @media (max-width:760px){
   main,main.fit{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -1238,6 +1275,7 @@ const ICONS = {
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   left: '<path d="m14 6-6 6 6 6"/>', right: '<path d="m10 6 6 6-6 6"/>',
   up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>',
@@ -1833,13 +1871,18 @@ function viewPlanner() {
   ${cats.length ? `<div class="ftabs"><button class="${S.ui.filter === "all" ? "on" : ""}" data-act="filter" data-c="all">All</button>${cats.map(c => `<button class="${S.ui.filter === c ? "on" : ""}" data-act="filter" data-c="${esc(c)}">${catIcon(c)}${esc(c)}</button>`).join("")}</div>` : ""}
   ${shown.length ? `<div class="lgrid">${shown.map(card).join("")}</div>` : empty("Groceries, renovation plans, things to buy, travel ideas. Create a list for anything.", true, "list", "No lists yet", `<button class="btn primary" data-act="newList">${ic("plus")}Create your first list</button>`)}</div>`;
 }
+/* Phones: one "⋯" menu per list item (move, due date, delete). The open item's id; clicks elsewhere close it. */
+let IMENU = null;
 function viewList(l) {
   const p = listProg(l);
   const items = l.items.map((i, n) => `<div class="item" data-item="${i.id}">
     <span class="grip" draggable="true" data-drag="${i.id}" title="Drag to reorder">${ic("grip")}</span>${chk(i.done, "itemDone", `data-id="${i.id}" title="${esc(i.text)} done"`)}
     <input class="txt ${i.done ? "done-t" : ""}" id="it-${i.id}" value="${esc(i.text)}" data-inp="itemText" data-id="${i.id}" aria-label="Item text">
     <input type="date" class="${i.due ? "set" : ""}" id="due-${i.id}" value="${i.due || ""}" data-chg="itemDue" data-id="${i.id}" aria-label="Due date" title="Due date">
-    <span class="tools"><button class="icon-btn" data-act="itemMove" data-id="${i.id}" data-n="-1" ${n === 0 ? "disabled" : ""} aria-label="Move up">${ic("up")}</button><button class="icon-btn" data-act="itemMove" data-id="${i.id}" data-n="1" ${n === l.items.length - 1 ? "disabled" : ""} aria-label="Move down">${ic("down")}</button><button class="icon-btn" data-act="itemDel" data-id="${i.id}" aria-label="Delete item">${ic("trash")}</button></span></div>`).join('<i class="dv"></i>');
+    <span class="tools"><button class="icon-btn" data-act="itemMove" data-id="${i.id}" data-n="-1" ${n === 0 ? "disabled" : ""} aria-label="Move up">${ic("up")}</button><button class="icon-btn" data-act="itemMove" data-id="${i.id}" data-n="1" ${n === l.items.length - 1 ? "disabled" : ""} aria-label="Move down">${ic("down")}</button><button class="icon-btn" data-act="itemDel" data-id="${i.id}" aria-label="Delete item">${ic("trash")}</button></span>
+    <button class="icon-btn imore" data-act="itemMenu" data-id="${i.id}" aria-label="More for ${esc(i.text)}" aria-haspopup="menu" aria-expanded="${IMENU === i.id}">${ic("more")}</button>${IMENU === i.id ? `<div class="imenu" role="menu">
+      <button role="menuitem" data-act="itemMove" data-id="${i.id}" data-n="-1" ${n === 0 ? "disabled" : ""}>${ic("up")}Move up</button><button role="menuitem" data-act="itemMove" data-id="${i.id}" data-n="1" ${n === l.items.length - 1 ? "disabled" : ""}>${ic("down")}Move down</button>
+      <button role="menuitem" data-act="itemDueMenu" data-id="${i.id}">${ic("cal")}${i.due ? "Change due date" : "Due date"}</button><i class="dv"></i><button role="menuitem" class="del" data-act="itemDel" data-id="${i.id}">${ic("trash")}Delete</button></div>` : ""}</div>`).join('<i class="dv"></i>');
   return `<div class="wrap bud pl pld"><button class="back" data-act="closeList">${ic("left")}Planner</button>
   <div class="bhead"><div><h1>${esc(l.title)}</h1><p>${esc(l.description) || (l.type === "note" ? "Note" : "Checklist")}${l.category ? ` · ${esc(l.category)}` : ""}</p></div>
     <div class="head-actions">${l.type !== "note" && p.d ? `<button class="btn ghost" data-act="clearDone">Clear completed</button>` : ""}<button class="btn" data-act="editList" data-id="${l.id}">${ic("edit")}Edit</button><button class="btn ghost danger" data-act="delList" data-id="${l.id}" aria-label="Delete list">${ic("trash")}</button></div></div>
@@ -1938,9 +1981,23 @@ function viewCalendar() {
   return `<div class="wrap bud calpg">
   <div class="bhead"><div><h1>Calendar</h1><p>${mName} ${k.slice(0, 4)} · ${k === nowK ? "this month" : k > nowK ? "coming up" : "past month"}</p></div>
     <div class="head-actions"><span class="ltip"><button type="button" class="icon-btn" aria-label="What the marks mean">${ic("info")}</button><span class="ltip-b" role="tooltip"><span><i class="dot" style="background:var(--pink)"></i>Event</span><span><i class="dot" style="border:1.5px solid var(--line-2)"></i>Task due</span><span><i class="dot" style="background:var(--peach);border-radius:50%"></i>Challenge day</span></span></span>${k === nowK ? "" : `<button class="btn ghost" data-act="calNow">Today</button>`}<div class="mswitch"><button class="icon-btn" data-act="calStep" data-n="-1" aria-label="Previous month">${ic("left")}</button><b>${mBtn}</b><button class="icon-btn" data-act="calStep" data-n="1" aria-label="Next month">${ic("right")}</button></div><button class="btn primary" data-act="newEvent">${ic("plus")}Event</button></div></div>
-  <div class="grid">
+  ${calAgenda()}<div class="grid">
     <section class="cal s12"><div class="cal-wd">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(w => `<span>${w}</span>`).join("")}</div><div class="cal-g" style="--wk:${weeks}">${cells}</div></section>
   </div></div>`;
+}
+/* Phones: a week strip (‹ › or swipe it) and an agenda from the selected day: that day, then the next 13 days that have something on. */
+let CALSEL = null;
+function calAgenda() {
+  const t = today(), sel = CALSEL || t, ws = weekStart(sel), wk = Array.from({ length: 7 }, (_, j) => addDays(ws, j));
+  const busy = d => { const c = calDay(d); return c.ev.length || c.tasks.length; };
+  const strip = `<div class="cwk" data-noswipe><button class="icon-btn" data-act="calWeek" data-n="-1" aria-label="Previous week">${ic("left")}</button>${wk.map(d => `<button class="cwd ${d === sel ? "sel" : ""} ${d === t ? "now" : ""}" data-act="calPick" data-d="${d}" aria-label="${longDate(d)}" aria-pressed="${d === sel}"><span>${parseYmd(d).toLocaleDateString("en-GB", { weekday: "narrow" })}</span><b>${Number(d.slice(8))}</b><i class="${busy(d) ? "on" : ""}"></i></button>`).join("")}<button class="icon-btn" data-act="calWeek" data-n="1" aria-label="Next week">${ic("right")}</button></div>`;
+  const days = Array.from({ length: 14 }, (_, j) => addDays(sel, j)).map(d => { const { ev, tasks, ch } = calDay(d); if (d !== sel && !ev.length && !tasks.length) return "";
+    const lbl = (d === t ? "Today · " : d === addDays(t, 1) ? "Tomorrow · " : "") + parseYmd(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: d === sel || d.slice(8) === "01" ? "short" : undefined });
+    const chTxt = d <= t && ch.length ? `${ch.filter(x => x.done).length} of ${ch.length} challenges` : "";
+    const rows = [...ev.map(e => `<button class="ait" data-act="editEvent" data-id="${e.id}"><span class="tm">${e.time ? esc(e.time) : "All day"}</span><i class="abar" style="background:${e.color}"></i><span class="t"><b>${esc(e.title)}</b>${e.note ? `<span>${esc(e.note)}</span>` : ""}</span></button>`),
+      ...tasks.map(({ i, l }) => `<button class="ait ${i.done ? "done" : ""}" data-act="dayOpen" data-r="list" data-id="${l.id}"><span class="tm">Due</span><i class="abar tk"></i><span class="t"><b>${esc(i.text)}</b><span>${esc(l.title)}</span></span></button>`)].join("");
+    return `<div class="aday"><button class="adh ${d === t ? "now" : ""}" data-act="calDay" data-d="${d}"><span>${lbl}</span>${chTxt ? `<span>${chTxt}</span>` : ""}</button>${rows || `<div class="aemp">Nothing planned</div>`}</div>`; }).join("");
+  return `<div class="calm">${strip}${ws !== weekStart(t) ? `<div class="ctoday"><button class="btn ghost sm" data-act="calNow">Today</button></div>` : ""}<div class="agenda">${days}</div></div>`;
 }
 function dayDialog(d) {
   const { ev, tasks, ch } = calDay(d);
@@ -2187,6 +2244,20 @@ document.addEventListener("keydown", e => {
 /* ---------- 9. shell: nav, render, actions ---------- */
 const NAV = [["dashboard", "Home", "home"], ["budget", "Budget", "wallet"], ["challenges", "Challenges", "target"], ["planner", "Planner", "list"], ["calendar", "Calendar", "cal"], ["prefs", "Settings", "gear"]];
 const VIEWS = { profile: viewProfile, dashboard: viewDashboard, calendar: viewCalendar, budget: viewBudget, planner: viewPlanner, challenges: viewChallenges, prefs: viewSettings };
+document.addEventListener("click", e => { if (IMENU && !(e.target.closest && e.target.closest(".imenu, .imore"))) { IMENU = null; render(); } }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && IMENU) { IMENU = null; render(); } });
+/* Phones: drag a list item by its handle to reorder (touch; the mouse keeps the desktop drag and drop). */
+let IR = null;
+document.addEventListener("touchstart", e => { const g = e.target.closest && e.target.closest(".pld .item .grip"); if (!g || e.touches.length !== 1) return;
+  const row = g.closest(".item"); IR = { id: row.dataset.item, row, y0: e.touches[0].clientY, over: null, after: false }; row.classList.add("lifted"); }, { passive: true });
+document.addEventListener("touchmove", e => { if (!IR) return; e.preventDefault(); const y = e.touches[0].clientY; IR.row.style.transform = `translateY(${y - IR.y0}px)`;
+  document.querySelectorAll(".item.ot,.item.ob").forEach(r => r.classList.remove("ot", "ob")); IR.over = null;
+  for (const r of document.querySelectorAll(".pld .item[data-item]")) { if (r === IR.row) continue; const b = r.getBoundingClientRect();
+    if (y >= b.top && y <= b.bottom) { IR.over = r; IR.after = y > b.top + b.height / 2; r.classList.add(IR.after ? "ob" : "ot"); break; } } }, { passive: false });
+function endItemDrag() { if (!IR) return; const R = IR; IR = null; R.row.classList.remove("lifted"); R.row.style.transform = ""; document.querySelectorAll(".item.ot,.item.ob").forEach(r => r.classList.remove("ot", "ob"));
+  if (!R.over) return; const l = curList(), a = l.items.findIndex(i => i.id === R.id); if (a < 0) return; const [it] = l.items.splice(a, 1);
+  let to = l.items.findIndex(i => i.id === R.over.dataset.item); if (R.after) to++; l.items.splice(to, 0, it); commit(); }
+document.addEventListener("touchend", endItemDrag); document.addEventListener("touchcancel", endItemDrag);
 /* Switch pages in nav order: swipe left/right on phones, ← / → keys on a keyboard. Settings and Profile (avatar menu) are not in the cycle; it stops at Home and Calendar. */
 const PAGES = NAV.slice(0, 5).map(n => n[0]);
 function stepPage(dir) {
@@ -2207,9 +2278,9 @@ document.addEventListener("touchstart", e => { SWP = null; const m = document.ge
   if (t.clientX < 24 || t.clientX > innerWidth - 24) return;                 /* screen edges belong to Android's back gesture */
   for (let el = e.target; el && el !== m; el = el.parentElement) { if (el.matches("input, textarea, select, [data-rg], [data-drag]")) return;
     const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) return; }   /* leave sideways-scrolling areas alone */
-  SWP = { x: t.clientX, y: t.clientY, t: Date.now() }; }, { passive: true });
-document.addEventListener("touchend", e => { if (!SWP) return; const t = e.changedTouches[0], dx = t.clientX - SWP.x, dy = t.clientY - SWP.y, dt = Date.now() - SWP.t; SWP = null;
-  if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.8 && dt < 600) stepPage(dx < 0 ? 1 : -1); }, { passive: true });
+  SWP = { x: t.clientX, y: t.clientY, t: Date.now(), week: !!(e.target.closest && e.target.closest("[data-noswipe]")) }; }, { passive: true });
+document.addEventListener("touchend", e => { if (!SWP) return; const SWP0 = SWP, t = e.changedTouches[0], dx = t.clientX - SWP.x, dy = t.clientY - SWP.y, dt = Date.now() - SWP.t; SWP = null;
+  if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.8 && dt < 600) { if (SWP0.week) A.calWeek({ n: dx < 0 ? 1 : -1 }); else stepPage(dx < 0 ? 1 : -1); } }, { passive: true });
 document.addEventListener("touchcancel", () => { SWP = null; });
 let lastRoute = "";
 const ACCENTS = [["Violet", "#8b5cf6"], ["Lime", "#84cc16"], ["Cyan", "#06b6d4"], ["Yellow", "#eab308"], ["Orange", "#f97316"], ["Red", "#ef4444"], ["Pink", "#ec4899"]];
@@ -2284,10 +2355,12 @@ const A = {
   homeList: d => { S.ui.homeList = S.ui.homeList === d.id ? null : d.id; save(); render(); },
   quickTask: () => quickTaskForm(),
   setAccent: d => { S.settings.accent = d.c; commit(); },
-  nav: d => { UM = false; S.ui.route = d.r; S.ui.listId = null; S.ui.challengeId = null; S.ui.customizing = false; commit(); },
+  nav: d => { UM = false; IMENU = null; S.ui.route = d.r; S.ui.listId = null; S.ui.challengeId = null; S.ui.customizing = false; commit(); },
   // calendar
   calStep: d => { S.ui.calMonth = addMonths(S.ui.calMonth, Number(d.n)); commit(); },
-  calNow: () => { S.ui.calMonth = mkey(today()); commit(); },
+  calNow: () => { CALSEL = null; S.ui.calMonth = mkey(today()); commit(); },
+  calPick: d => { CALSEL = d.d; S.ui.calMonth = mkey(d.d); commit(); },
+  calWeek: d => { CALSEL = addDays(CALSEL || today(), 7 * Number(d.n)); S.ui.calMonth = mkey(CALSEL); commit(); },
   calDay: d => dayDialog(d.d), newEvent: () => eventForm(), editEvent: d => eventForm(null, d.id),
   dayTask: d => { A.itemDone({ id: d.id, list: d.list }); dayDialog(d.d); },
   dayOpen: d => { closeModal(); if (d.r === "list") A.openList({ id: d.id }); else A.openChallenge({ id: d.id }); },
@@ -2325,7 +2398,9 @@ const A = {
   itemDone: d => { const { i, l } = findItem(d.id, d.list); if (!i) return; i.done = !i.done;
     if (i.done) { POP = `.chk[data-act=itemDone][data-id="${i.id}"]`; if (l.items.length > 1 && l.items.every(x => x.done)) celebrate(`${l.title} is complete`); }
     commit(); },
-  itemDel: d => { const l = curList(); l.items = l.items.filter(i => i.id !== d.id); commit(); },
+  itemMenu: d => { IMENU = IMENU === d.id ? null : d.id; render(); },
+  itemDueMenu: d => { IMENU = null; render(); const el = document.getElementById("due-" + d.id); if (el) try { el.showPicker(); } catch (e) { el.focus(); } },
+  itemDel: d => { IMENU = null; const l = curList(); l.items = l.items.filter(i => i.id !== d.id); commit(); },
   itemMove: d => { const l = curList(), a = l.items.findIndex(i => i.id === d.id), b = a + Number(d.n); if (b < 0 || b >= l.items.length) return; [l.items[a], l.items[b]] = [l.items[b], l.items[a]]; commit(); },
   clearDone: () => { const l = curList(); l.items = l.items.filter(i => !i.done); commit(); },
   // challenges
@@ -2391,7 +2466,7 @@ document.addEventListener("keydown", e => {
 });
 /* drag to reorder list items */
 let dragId = null;
-document.addEventListener("dragstart", e => { const g = e.target.closest && e.target.closest("[data-drag]"); if (!g) return; dragId = g.dataset.drag; e.dataTransfer.effectAllowed = "move"; const row = g.closest(".item"); try { e.dataTransfer.setDragImage(row, 10, 16); } catch (x) {} });
+document.addEventListener("dragstart", e => { const g = e.target.closest && e.target.closest("[data-drag]"); if (!g) return; if (IR) { e.preventDefault(); return; } dragId = g.dataset.drag; e.dataTransfer.effectAllowed = "move"; const row = g.closest(".item"); try { e.dataTransfer.setDragImage(row, 10, 16); } catch (x) {} });
 document.addEventListener("dragover", e => { if (!dragId) return; const row = e.target.closest(".item"); if (!row) return; e.preventDefault(); document.querySelectorAll(".item.over").forEach(x => x.classList.remove("over")); row.classList.add("over"); });
 document.addEventListener("drop", e => { if (!dragId) return; const row = e.target.closest(".item"); if (row) { e.preventDefault(); const l = curList(), from = l.items.findIndex(i => i.id === dragId), [it] = l.items.splice(from, 1), to = l.items.findIndex(i => i.id === row.dataset.item); l.items.splice(to < 0 ? l.items.length : to, 0, it); } dragId = null; commit(); });
 document.addEventListener("dragend", () => { dragId = null; document.querySelectorAll(".item.over").forEach(x => x.classList.remove("over")); });
