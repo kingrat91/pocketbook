@@ -1221,7 +1221,7 @@ function commit() { save(); try { render(); } catch (e) { console.error(e); show
    Fill in the two values below from Supabase → Project Settings → API (see README "Hosting and sync").
    Both are public by design; row-level security in Supabase keeps the data private to the owner.
    Left empty (or when the file is opened from disk), Pocketbook works on this device only, as before. */
-const SYNC_CFG = { url: "", key: "" };
+const SYNC_CFG = { url: "https://uqexoxidswmlffnqpexj.supabase.co", key: "sb_publishable_DSkUEOLvy617zWDWHPQxnA_5LCHAaTW" };
 const AUTH_KEY = "pocketbook.auth", META_KEY = "pocketbook.sync", BACKUP_KEY = "pocketbook.backup";
 const syncOn = () => !!(SYNC_CFG.url && SYNC_CFG.key) && /^https?:$/.test(location.protocol);
 const readLS = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
