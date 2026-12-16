@@ -1,2 +1,260 @@
-# pocketbook
-Personal planner, goals and budget app
+# Pocketbook
+
+A private, single-user web app for the everyday admin of life: money, small challenges, lists and plans, in one calm place.
+
+| | |
+|---|---|
+| **Owner** | Ana (product, design, front end) |
+| **Status** | MVP in personal testing |
+| **Platform** | Web, desktop first, works on mobile |
+| **Stack** | One HTML file, plain JavaScript and CSS, no build step |
+| **Data** | Stored in the browser (localStorage), per device |
+| **Design** | [DESIGN.md](DESIGN.md) · Figma file `V7EWhteSdmlNy4gnsiyQJC`, page "Pocketbook" |
+| **Last updated** | 7 December 2026 |
+
+---
+
+## Contents
+
+1. [Product overview](#1-product-overview)
+2. [Scope](#2-scope)
+3. [Navigation and structure](#3-navigation-and-structure)
+4. [Features](#4-features)
+5. [Data and storage](#5-data-and-storage)
+6. [Technical overview](#6-technical-overview)
+7. [Decisions log](#7-decisions-log)
+8. [Roadmap and backlog](#8-roadmap-and-backlog)
+9. [Known limitations](#9-known-limitations)
+
+Design rules, components and how we work on the design are in **[DESIGN.md](DESIGN.md)**.
+---
+
+## 1. Product overview
+
+### Problem
+Personal planning is split across a paper notebook, a banking app, notes and memory. Monthly budgeting, small habits and one-off lists ("Weekend reset", groceries, things to buy) each live somewhere different, so nothing gives a quick view of what matters today.
+
+### Goal
+One private place to:
+
+- see this month's money at a glance and keep bills, installments and savings in order;
+- run small, achievable challenges and tick them off day by day;
+- create lists the way you would in a notebook, and see the active ones on Home;
+- glance at the month in a calendar.
+
+### Target user
+One person (the owner), using it mostly on a home computer at the weekend and at the start of the month, and on a phone during the week.
+
+### Product principles
+
+- **Calm over busy.** Home is a glance at today, not a report. Little data, clear hierarchy, no pressure.
+- **Motivating, not gamified.** Progress bars and a small celebration, no points or streak shaming.
+- **Fun is in setting things up.** Lists and challenges are quick to create; no rigid routines.
+- **Consistent language.** A widget is named like the page it opens (Budget, Challenges, Planner, Calendar). The same words are used everywhere ("challenge", not "goal").
+- **Private by default.** No account, no server; data stays on the device until the owner moves it.
+
+---
+
+## 2. Scope
+
+### In scope (MVP)
+
+- Home with Budget, Calendar, Challenges and Planner widgets
+- Budget: income, monthly bills, installments, additional expenses, savings, month-by-month
+- Challenges: separate daily or weekly challenges with a set length or no end
+- Planner: checklists and notes with categories
+- Calendar: month view with events, tasks with due dates and challenge days
+- Profile (name, photo), Settings, accent themes, PIN lock
+- Export and import of all data
+
+### Out of scope (for now)
+
+- Accounts, sign-in and sync between devices (see [Roadmap](#8-roadmap-and-backlog))
+- Sharing with other people
+- Bank connections or automatic transaction import
+- Notifications and reminders
+- Native mobile apps
+
+---
+
+## 3. Navigation and structure
+
+Top bar: logo, a pill-shaped navigation, and the avatar menu on the right.
+
+| Order | Page | Purpose |
+|---|---|---|
+| 1 | **Home** | Today at a glance |
+| 2 | **Budget** | This month's money |
+| 3 | **Challenges** | Small challenges, ticked one day at a time |
+| 4 | **Planner** | Lists, checklists and notes |
+| 5 | **Calendar** | The month: events, due tasks, challenge days |
+
+**Avatar menu:** Profile, Settings, accent colour, Log out (locks the app with the PIN).
+
+Every page uses the same header: a light 44px title, a muted subtitle, and the main actions on the right (pill buttons, month switcher).
+
+---
+
+## 4. Features
+
+### 4.1 Home
+A one-screen overview that never scrolls on common laptop sizes (checked at 1280×720, 1366×768, 1440×900 and 1920×1080).
+
+- Greeting with the owner's name, a large clock, the date and the moon phase (details on hover).
+- **Budget widget:** balance for the month and expenses paid (bills and installments).
+- **Calendar widget:** small month with dots on days that have something; hover shows details, click opens the day.
+- **Challenges widget:** this week's ticks for every active challenge, plus "Finished today".
+- **Planner widget:** active lists, collapsed with a count; one list open at a time, scrolling inside the card.
+- **Empty states.** Each widget has the same structure: icon, title, one line and a button that opens the right form.
+
+| Widget | Title | Line | Button |
+|---|---|---|---|
+| Budget | No budget this month | Add your income to start tracking it here. | Add income |
+| Challenges | No active challenges | Create a challenge to start tracking it here. | New challenge |
+| Planner | No active lists | Create a list to start tracking it here. | New list |
+
+If challenges exist but none have started, Home lists the upcoming ones ("Starts in 3 days") above a compact empty state.
+
+### 4.2 Budget
+A fixed two-column layout, month by month (month switcher in the header).
+
+| Card | What it does |
+|---|---|
+| **Where the money goes** | Donut and legend: bills, installments, other expenses, saved, left to spend. The amount left is in the centre. |
+| **Income** | Income rows with a footer total. Shows 3 rows, then scrolls. |
+| **Savings** | Current balance and a "Recent" history that fills the space next to Income (green for money added, red for withdrawals) and scrolls. "+" opens Update savings with an Add money / Withdraw switch. Clicking the balance opens the full history and Set balance. |
+| **Additional expenses** | One-off expenses with date and category. Shows 5 rows, then scrolls. |
+| **Installments** | Plans with progress ("4 of 12 paid · last payment Jul 2027 · 120,000 left") and a paid checkbox for the current month. Shows 3, then scrolls. |
+| **Monthly bills** | "Paid 3 of 8" bar, a paid checkbox per bill, a footer total. Fills the column and scrolls. |
+
+Behaviour:
+
+- Bills and income can repeat every month, optionally with the same amount.
+- An empty month offers to copy income and bills from the previous month.
+- Amounts can be entered in RSD or EUR (converted at the rate in Settings).
+- Amount fields add thousands separators while typing and accept `5000`, `5,000`, `5.000`, `5 000`, `12,50`.
+- A new installment can start with "Already paid for this month".
+- A newly added row scrolls into view and is highlighted briefly.
+- Rows can be reordered by dragging the grip that appears on hover.
+
+### 4.3 Challenges
+Each challenge is one small, separate habit (for example "No sugar" or "Gym").
+
+- **How often:** every day, or 1 to 6 times a week.
+- **Length:** 7, 14, 21, 30, 60 or 90 days, or no end.
+- **Weeks** run Monday to Sunday, matching the board.
+- **The page:** "This week" header with day letters, then one row per challenge with its name, rhythm ("3× a week · Week 2 of 4"), seven clickable ticks with today highlighted, and progress on the right:
+  - "5 of 14 days" for daily challenges with a length,
+  - "2 of 3 this week" for weekly challenges,
+  - "12-day streak" for daily challenges with no end.
+- **Sections:** active challenges, then **Upcoming** (starts in the future), then **Finished**.
+- **Celebration:** multicolour confetti when a weekly target is reached or a challenge is completed.
+- Clicking a challenge's name opens Edit (and Delete).
+
+### 4.4 Planner
+
+- **Overview:** cards for each list with the title, description, a category icon in the corner, up to 5 items and a "2 of 5 done" bar. Notes show their text.
+- **Categories:** a fixed set, each with an icon. Home (house), Travel (plane), Wishlist (star), Shopping (bag), Work (briefcase), Other (dot). Filter tabs at the top use the same icons.
+- **List page:** progress, items with round checkboxes, optional due dates (shown on hover until set), drag to reorder, add row at the bottom, Clear completed, Edit, Delete.
+- **New list or note:** Type (Checklist / Note), Title, Description, Category, Show on Home (checklists only).
+
+### 4.5 Calendar
+
+- Full-width month that fits the screen without scrolling.
+- Each day shows events (with time), tasks due and a challenge dot; today's number sits in an accent circle.
+- Click a day to see its events, tasks and challenges, and to add an event.
+- The legend sits behind a small info icon in the header.
+
+### 4.6 Profile, Settings and lock
+
+| Area | Options |
+|---|---|
+| **Profile** | Name (used in the greeting and the top bar), photo (initials when empty) |
+| **Settings** | Accent colour, currency, euro exchange rate, export and import, example data, erase everything |
+| **Accent themes** | Violet, Lime, Cyan, Yellow, Orange, Red, Pink. The background gradient and card tint follow the accent. |
+| **PIN lock** | Log out locks the app until the 4-digit PIN is entered. It keeps casual eyes out; it is not strong security. |
+
+---
+
+## 5. Data and storage
+
+- All data is saved as one JSON object in the browser's localStorage under the key `life-dashboard.v1`.
+- Storage is **per browser and per address**. The Claude artifact, a local copy of the HTML file, another browser or the phone each have their own separate data.
+- **Moving data:** Settings → Export → Copy, then Settings → Import in the other place. Import replaces everything there.
+- **Backups:** export regularly; there is no automatic backup.
+- **Migrations** run on load, so older data keeps working. Example: challenges that used to contain several activities are split into separate challenges, keeping every tick.
+
+Main data areas:
+
+| Area | Holds |
+|---|---|
+| `settings` | Name, photo, accent, currency, exchange rate, PIN (hashed), lock state |
+| `budget` | Months (income and bills per month), repeating templates, installments, expenses, savings history |
+| `challenges` | Name, rhythm (daily or times a week), start, length, ticks per day |
+| `lists` | Checklists and notes, items, category, Show on Home |
+| `events` | Calendar events with date, time and colour |
+| `ui` | Current page, month and other view state |
+
+---
+
+## 6. Technical overview
+
+- **One file:** `index.html` holds the markup, styles and script. No framework, no build step, no dependencies.
+- **Run locally:** open the file in a browser (double-click). Avoid in-app file previews, which may not keep saved data.
+- **Structure inside the script:**
+  - state object `S`, saved with `save()`;
+  - `commit()` saves and re-renders;
+  - one view function per page (`VIEWS`);
+  - actions, change and input handlers wired through `data-act`, `data-chg` and `data-inp` attributes;
+  - `openForm()` builds every modal.
+- **Forms** are handled in script rather than by the browser's form submission, so they also work where submission is blocked (for example inside a file preview).
+- **Hosting:** currently a private Claude artifact. Moving to a personal GitHub repository is planned (see Roadmap).
+
+---
+
+## 7. Decisions log
+
+| Date | Decision |
+|---|---|
+| Nov 2026 | Renamed from "Life Dashboard" to **Pocketbook**. |
+| Nov 2026 | Visual direction: dark night-glass look, accent-driven gradient, mono theme; no stickers, handwriting or childish animations. |
+| 3 Dec 2026 | Planner on Home is an accordion of active lists; each list has "Show on Home". |
+| 3 Dec 2026 | Budget page rebuilt from the Figma design as a fixed two-column layout; drag-to-reorder of cards removed. |
+| 3 Dec 2026 | Colour for meaning only in Savings history (green/red); expense lists stay neutral. |
+| 3 Dec 2026 | Gray theme removed. |
+| 4 Dec 2026 | Savings uses one "+" with an Add money / Withdraw switch instead of two buttons. |
+| 4 Dec 2026 | Installments get a paid checkbox, placed before the row and centred. |
+| 4 Dec 2026 | Income and bill rows show the name only (no notes, no euro price). |
+| 4 Dec 2026 | Planner categories become a fixed set with icons, picked from a dropdown. |
+| 4 Dec 2026 | Challenges become separate small challenges (daily or weekly, with or without an end), shown as one row each. |
+| 4 Dec 2026 | Future challenges go into an Upcoming section; weeks run Monday to Sunday. |
+| 4 Dec 2026 | Consistent empty states on Home; the word "challenge" used everywhere. |
+| 4 Dec 2026 | Navigation order: Home, Budget, Challenges, Planner, Calendar. |
+| 4 Dec 2026 | Confetti stays multicolour. |
+
+---
+
+## 8. Roadmap and backlog
+
+### Next
+
+| Priority | Item | Notes |
+|---|---|---|
+| High | **Private hosting and sync** | Personal GitHub repository + hosting, Supabase for data, Google sign-in limited to the owner's account. Keep a local copy for offline use. Not in the company GitHub. Paused until the pages are tidied. |
+| Medium | **Planner suggestions** | Suggest past items while typing, and "Add items from last time" when creating a similar list. Mock in Figma first. |
+| Medium | **Partial weeks for weekly challenges** | A challenge starting mid-week gets a fair share of its weekly target for that first week. |
+
+### Open questions
+
+- Remove the Description field from the bill and income forms, now that it isn't shown on the page?
+- Align the remaining 13px text in the app to 14px (even sizes)?
+- Faded, dashed installment checkbox in months with no payment due?
+
+---
+
+## 9. Known limitations
+
+- Data lives in one browser on one device; there is no sync yet.
+- The PIN lock is a privacy screen, not encryption.
+- The Claude artifact viewer can't download files, so export uses Copy.
+- Calendar events keep their own colour; everything else follows the accent.

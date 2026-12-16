@@ -1,0 +1,89 @@
+# Pocketbook · Design
+
+The visual language, design rules and components of Pocketbook, and how design work is done. For what the product does, see **[README.md](README.md)**.
+
+| | |
+|---|---|
+| **Owner** | Ana |
+| **Figma** | File `V7EWhteSdmlNy4gnsiyQJC`, page "Pocketbook" |
+| **Last updated** | 7 December 2026 |
+
+---
+
+## Contents
+
+1. [Look and feel](#1-look-and-feel)
+2. [Design rules](#2-design-rules)
+3. [Key measurements](#3-key-measurements)
+4. [Components](#4-components)
+5. [Figma frames](#5-figma-frames)
+6. [Working agreements](#6-working-agreements)
+
+---
+
+## 1. Look and feel
+
+- Dark "night glass" style: frosted, slightly transparent cards over a dark gradient that follows the accent colour.
+- Mono theme: only shades of the accent; no grey text, no black, no pastels. Green and red are used only for savings history amounts.
+- Font: Inter.
+
+---
+
+## 2. Design rules
+
+- **Even sizes only.** No odd numbers for sizes, spacing or font sizes.
+- **Nested auto layout.** Group from the innermost pair outward, each group with its own gap (for example: title + line, then + icon, then + button, then + the card header), so every spacing can be tuned for hierarchy.
+- **Separate groups for content and actions**, so their spacing can differ.
+- **Dividers are their own elements** between rows, never a stroke on the row, so changing the gap keeps the line centred.
+- **Never a stroke and a shadow on the same element.** Shadows, when used, are soft and clean.
+- **Components follow UX basics:** less padding on the icon side of a button, labels optically centred.
+- **Placeholder text** in English with English names.
+
+---
+
+## 3. Key measurements
+
+| Element | Value |
+|---|---|
+| Page title | 44px, regular |
+| Card | 20px radius, 20px top/bottom and 16px side padding, 16px gap |
+| Card title | 16px medium, next to a 40px accent icon circle |
+| Rows | 44px min height, 4px side padding, divider between rows |
+| Totals | 14px semibold amount, 12px muted label |
+| Modal | 480px wide, 20px radius, 24px padding, 20px title, 40px fields, border only |
+| Buttons | 40px pill in headers and modals; 28px solid accent "+" in card headers |
+
+---
+
+## 4. Components
+
+Nav Tab, Tab Pill, Button, Button/Ghost, Button/Icon, Add Button, Avatar, Card Header, Empty State, Checkbox, Count Badge, Progress Bar, Divider, Money Row, Bill Row, Installment Row, Legend Row, Month Switcher, Task Row, List Row, Checklist Item, List Card, Habit Cell, Habit Row, Challenge Row, Day Label, Day Bar, Calendar Day, Calendar Cell, Event Pill, Tooltip, Field, Segmented, Toggle Field. Icons are in the Icons frame.
+
+---
+
+---
+
+## 5. Figma frames
+
+| Frame | Shows |
+|---|---|
+| Home — Pocketbook | Home with data (source of truth for Home) |
+| Home — empty states | Home with no data: the three widget empty states |
+| Planner widget — states | Home Planner widget, collapsed and expanded |
+| Budget — Pocketbook | Budget page |
+| Challenges — Pocketbook | Challenges page with active, upcoming and finished challenges |
+| Planner — Pocketbook | Planner overview with list and note cards |
+| Planner list — Pocketbook | A single list |
+| Calendar — Pocketbook | Calendar month |
+| Modals — Pocketbook | New list or note, New challenge, Update savings |
+| Components / Icons | All components and icons |
+
+---
+
+## 6. Working agreements
+
+- Decide ambiguous requests together before building; show visual options side by side before changing a direction.
+- Ask before starting long or costly work.
+- Keep verification light: one screenshot per visible change.
+- Every change comes with a suggested commit summary for GitHub Desktop.
+- Figma and the app stay in sync. The owner's own Figma edits are never reverted.
