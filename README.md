@@ -235,6 +235,7 @@ Main data areas:
 | 16 Dec 2026 | Phones: docked bottom bar with icons only, and a split Home header (greeting left, time right). Chosen from two options each. |
 | 16 Dec 2026 | Paid bills and installments move below the unpaid ones. |
 | 16 Dec 2026 | Swipe between pages on phones, ← / → keys on the laptop. No trackpad swipe, which already means Back/Forward in the browser. |
+| 16 Dec 2026 | Phones: smaller page headers with the main action top right; the greeting leaves out the name. Everywhere: Settings/Profile titles match the other pages, and empty-state buttons are pills. |
 | 4 Dec 2026 | Installments get a paid checkbox, placed before the row and centred. |
 | 4 Dec 2026 | Income and bill rows show the name only (no notes, no euro price). |
 | 4 Dec 2026 | Planner categories become a fixed set with icons, picked from a dropdown. |
