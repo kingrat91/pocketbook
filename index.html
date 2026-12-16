@@ -60,6 +60,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 main{flex:1;min-width:0;overflow-y:auto;padding:clamp(28px,2.4vw,48px) clamp(32px,3vw,64px) 80px}
 .wrap{max-width:1600px;margin:0 auto;animation:in .25s ease}
 @keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes pgL{from{opacity:.4;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes pgR{from{opacity:.4;transform:translateX(-24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .head h1{font-size:34px;font-weight:800;letter-spacing:-.025em;line-height:1.05;margin:0;text-wrap:balance}
@@ -2170,6 +2172,30 @@ document.addEventListener("keydown", e => {
 /* ---------- 9. shell: nav, render, actions ---------- */
 const NAV = [["dashboard", "Home", "home"], ["budget", "Budget", "wallet"], ["challenges", "Challenges", "target"], ["planner", "Planner", "list"], ["calendar", "Calendar", "cal"], ["prefs", "Settings", "gear"]];
 const VIEWS = { profile: viewProfile, dashboard: viewDashboard, calendar: viewCalendar, budget: viewBudget, planner: viewPlanner, challenges: viewChallenges, prefs: viewSettings };
+/* Switch pages in nav order: swipe left/right on phones, ← / → keys on a keyboard. Settings and Profile (avatar menu) are not in the cycle; it stops at Home and Calendar. */
+const PAGES = NAV.slice(0, 5).map(n => n[0]);
+function stepPage(dir) {
+  const i = PAGES.indexOf(S.ui.route), j = i + dir;
+  if (i < 0 || j < 0 || j >= PAGES.length || FORM || UM || !document.querySelector("#rail .cap")) return false;
+  A.nav({ r: PAGES[j] });
+  const w = document.getElementById("main").firstElementChild; if (w) w.style.animation = `${dir > 0 ? "pgL" : "pgR"} .24s ease`;
+  return true;
+}
+document.addEventListener("keydown", e => {
+  if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+  const el = document.activeElement; if (el && el.matches && el.matches("input, textarea, select, [contenteditable], [contenteditable] *")) return;
+  if (stepPage(e.key === "ArrowRight" ? 1 : -1)) e.preventDefault();
+});
+let SWP = null;
+document.addEventListener("touchstart", e => { SWP = null; const m = document.getElementById("main");
+  if (e.touches.length !== 1 || !m.contains(e.target) || !matchMedia("(max-width:760px)").matches) return; const t = e.touches[0];
+  if (t.clientX < 24 || t.clientX > innerWidth - 24) return;                 /* screen edges belong to Android's back gesture */
+  for (let el = e.target; el && el !== m; el = el.parentElement) { if (el.matches("input, textarea, select, [data-rg], [data-drag]")) return;
+    const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) return; }   /* leave sideways-scrolling areas alone */
+  SWP = { x: t.clientX, y: t.clientY, t: Date.now() }; }, { passive: true });
+document.addEventListener("touchend", e => { if (!SWP) return; const t = e.changedTouches[0], dx = t.clientX - SWP.x, dy = t.clientY - SWP.y, dt = Date.now() - SWP.t; SWP = null;
+  if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.8 && dt < 600) stepPage(dx < 0 ? 1 : -1); }, { passive: true });
+document.addEventListener("touchcancel", () => { SWP = null; });
 let lastRoute = "";
 const ACCENTS = [["Violet", "#8b5cf6"], ["Lime", "#84cc16"], ["Cyan", "#06b6d4"], ["Yellow", "#eab308"], ["Orange", "#f97316"], ["Red", "#ef4444"], ["Pink", "#ec4899"]];
 /* Per-theme background: glow strength, second glow hue and base gradient. Others use the violet defaults. */

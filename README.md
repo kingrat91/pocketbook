@@ -80,7 +80,9 @@ One person (the owner), using it mostly on a home computer at the weekend and at
 
 ## 3. Navigation and structure
 
-Top bar: logo, a pill-shaped navigation, and the avatar menu on the right.
+Top bar: logo, a pill-shaped navigation, and the avatar menu on the right. On phones the navigation is a docked bar along the bottom with icons only.
+
+**Switching pages:** on a phone, swipe left or right in the middle of the screen to go to the next or previous page in the order below. Swipes from the screen edges stay with Android's back gesture, and swipes inside sideways-scrolling areas, fields or drag handles are ignored. On a keyboard, ← and → do the same (not while typing; Alt+← stays the browser's Back). Both stop at Home and Calendar and do nothing in Settings, Profile or an open modal.
 
 | Order | Page | Purpose |
 |---|---|---|
@@ -232,6 +234,7 @@ Main data areas:
 | 4 Dec 2026 | Savings uses one "+" with an Add money / Withdraw switch instead of two buttons. |
 | 16 Dec 2026 | Phones: docked bottom bar with icons only, and a split Home header (greeting left, time right). Chosen from two options each. |
 | 16 Dec 2026 | Paid bills and installments move below the unpaid ones. |
+| 16 Dec 2026 | Swipe between pages on phones, ← / → keys on the laptop. No trackpad swipe, which already means Back/Forward in the browser. |
 | 4 Dec 2026 | Installments get a paid checkbox, placed before the row and centred. |
 | 4 Dec 2026 | Income and bill rows show the name only (no notes, no euro price). |
 | 4 Dec 2026 | Planner categories become a fixed set with icons, picked from a dropdown. |
