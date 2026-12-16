@@ -59,6 +59,7 @@ The visual language, design rules and components of Pocketbook, and how design w
 - The active tab shows its icon and label side by side.
 - The bottom bar hides while typing in a page field, and modals cover it.
 - Layouts keep clear of the status bar and the gesture bar (safe areas).
+- Home stacks into one column in the desktop reading order: Budget, Calendar, Challenges, Planner. The greeting is 32px and the clock 48px. The calendar's hover tips are off on touch screens (a tap opens the day).
 
 ---
 

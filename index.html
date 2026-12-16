@@ -1112,6 +1112,19 @@ main input[type=number]{padding-top:0!important;padding-bottom:0!important}
   background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 60%,rgba(255,255,255,.02));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .hw .lnum{font-size:36px!important}
+/* ---------- Home on narrower screens: undo the pinned desktop columns (they created extra implicit columns) ---------- */
+@media (max-width:1100px){
+  .homev .home.h5>.w-ch,.homev .home.h5>.w-plan{grid-column:auto!important}
+  .homev .home.h5>.w-plan{height:auto;min-height:0}
+}
+@media (max-width:760px){
+  .homev .home.h5>.side{display:flex;flex-direction:column}
+  .homev .hello{margin:8px 0 24px!important;gap:16px}
+  .homev .hello h1{font-size:32px}
+  .homev .clock b{font-size:48px}
+}
+/* touch screens: no hover tooltips on the Home calendar (a tap opens the day instead) */
+@media (hover:none){.mcal .d[data-tip]::before{display:none!important}}
 /* ---------- phones (up to 760px): room for the bottom bar, safe areas, 44px tap targets, scrollable modals ---------- */
 @media (max-width:760px){
   main,main.fit{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
