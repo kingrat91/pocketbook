@@ -45,21 +45,21 @@ The visual language, design rules and components of Pocketbook, and how design w
 
 | Element | Value |
 |---|---|
-| Page title | 44px, regular |
+| Page title | 44px, regular, on every page (Settings and Profile too) |
 | Card | 20px radius, 20px top/bottom and 16px side padding, 16px gap |
 | Card title | 16px medium, next to a 40px accent icon circle |
 | Rows | 44px min height, 4px side padding, divider between rows |
 | Totals | 14px semibold amount, 12px muted label |
 | Modal | 480px wide, 20px radius, 24px padding, 20px title, 40px fields, border only |
-| Buttons | 40px pill in headers and modals; 28px solid accent "+" in card headers |
+| Buttons | 40px pill in headers, modals and empty states; 28px solid accent "+" in card headers |
 
 **On phones (up to 760px wide)**
 - Navigation is a docked bar along the bottom edge: icons only (24px, with their names for screen readers), a 56×40px accent pill on the active page, and the avatar on the right. Pages leave 96px free below the content (plus the phone's gesture area), so nothing ends up hidden behind it.
 - Every control has a touch area of at least 44×44px. It is added invisibly around the control, so the look doesn't change.
 - The bottom bar hides while typing in a page field, and modals cover it.
 - Layouts keep clear of the status bar and the gesture bar (safe areas).
-- Page titles are 32px.
-- Home header is split: the greeting (24px) on the left, the time (40px, light) on the right with the moon and date under it. The subtitle is hidden.
+- Page headers: the title is 28px and the line under it 14px. The page's main action (New challenge, New list, + Event) sits top right, level with the title; other actions (month switcher, Edit…) go on a row below.
+- Home header is split: the greeting (24px, without the name, which stays on the laptop) on the left, the time (40px, light) on the right with the moon and date under it. The subtitle is hidden.
 - Home stacks into one column in the desktop reading order: Budget, Calendar, Challenges, Planner. The calendar's hover tips are off on touch screens (a tap opens the day).
 - Budget: the donut sits on top, with the legend full width below it.
 - Challenges: each card has the name, rule and progress on the first line and the 7 days across the full width below.

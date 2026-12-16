@@ -1161,6 +1161,21 @@ main input[type=number]{padding-top:0!important;padding-bottom:0!important}
   .rail .ubtn .av{width:36px;height:36px}
   .umenu{bottom:calc(64px + env(safe-area-inset-bottom))!important}
 }
+/* Page headers everywhere: Settings and Profile use the same light title as the other pages */
+.head h1{font-size:44px;font-weight:400!important;letter-spacing:-.045em;line-height:1.16}
+/* Zero-state buttons: the same 40px pill as the page actions */
+.empty .btn{height:40px;border-radius:99px;padding:0 16px 0 12px}
+/* ---------- phones: smaller page headers, the main action top right, no name in the greeting ---------- */
+@media (max-width:760px){
+  .homev .hello .hname{display:none}
+  .bud .bhead h1,.head h1{font-size:28px!important;line-height:1.2}
+  .bud .bhead p,.head p{font-size:14px!important}
+  .bud .bhead,.head{display:block;position:relative;margin-bottom:24px!important}
+  .bud .bhead:has(.head-actions>.btn.primary) h1{padding-right:164px}
+  .bud .bhead .head-actions{margin-top:16px}
+  .bud .bhead .head-actions>.btn.primary{position:absolute;top:-6px;right:0}
+  .bud .bhead .head-actions:has(>.btn.primary:only-child){margin:0}
+}
 /* ---------- phones (up to 760px): room for the bottom bar, safe areas, 44px tap targets, scrollable modals ---------- */
 @media (max-width:760px){
   main,main.fit{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -2039,7 +2054,7 @@ function viewDashboard() {
   for (let d = 1; d <= dim; d++) { const ds = `${hk}-${pad(d)}`, info = calDay(ds), lines = [...info.ev.map(e => (e.time ? e.time + " " : "") + e.title), ...info.tasks.filter(x => !x.i.done).map(x => "Due: " + x.i.text)];
     cells += `<button class="d ${ds === t ? "now" : ""} ${lines.length ? "ev" : ""}" data-act="homeDay" data-d="${ds}" ${lines.length ? `data-tip="${esc(lines.slice(0, 4).join("\n") + (lines.length > 4 ? `\n+${lines.length - 4} more` : ""))}"` : ""} aria-label="${dateLabel(ds)}${lines.length ? ": " + esc(lines.join(", ")) : ""}">${d}</button>`; }
   const calendar = `<div class="card-h"><span class="chip-i">${ic("cal")}</span><h2>${monthLabel(hk)}</h2><div class="sp"><button class="icon-btn" data-act="homeCal" data-n="-1" aria-label="Previous month">${ic("left")}</button><button class="icon-btn" data-act="homeCal" data-n="1" aria-label="Next month">${ic("right")}</button></div></div><div class="mcal">${cells}</div>`;
-  return `<div class="wrap homev"><div class="hello"><div><h1>${greet}${S.settings.name ? `, <em>${esc(S.settings.name.split(" ")[0])}</em>` : ""}</h1><p class="sub" style="font-size:15px">Here's your day at a glance.</p></div><div class="clock"><b id="clock-t">${ct}</b><span class="cdate"><span id="clock-m">${moonLine()}</span><span id="clock-d">${cd}</span></span></div></div>
+  return `<div class="wrap homev"><div class="hello"><div><h1>${greet}${S.settings.name ? `<span class="hname">, <em>${esc(S.settings.name.split(" ")[0])}</em></span>` : ""}</h1><p class="sub" style="font-size:15px">Here's your day at a glance.</p></div><div class="clock"><b id="clock-t">${ct}</b><span class="cdate"><span id="clock-m">${moonLine()}</span><span id="clock-d">${cd}</span></span></div></div>
   <div class="home h5">
     <div class="side"><section class="card hw w-bud">${budget}</section><section class="card hw w-cal">${calendar}</section></div>
     <section class="card hw w-ch">${challenges}</section>
