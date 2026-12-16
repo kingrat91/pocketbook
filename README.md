@@ -126,7 +126,7 @@ A fixed two-column layout, month by month (month switcher in the header).
 | **Savings** | Current balance and a "Recent" history that fills the space next to Income (green for money added, red for withdrawals) and scrolls. "+" opens Update savings with an Add money / Withdraw switch. Clicking the balance opens the full history and Set balance. |
 | **Additional expenses** | One-off expenses with date and category. Shows 5 rows, then scrolls. |
 | **Installments** | Plans with progress ("4 of 12 paid · last payment Jul 2027 · 120,000 left") and a paid checkbox for the current month. Shows 3, then scrolls. |
-| **Monthly bills** | "Paid 3 of 8" bar, a paid checkbox per bill, a footer total. Fills the column and scrolls. |
+| **Monthly bills** | "Paid 3 of 8" bar, a paid checkbox per bill, a footer total. Fills the column and scrolls. Unpaid bills stay on top; a bill ticked as paid slides down below them (the same goes for installments). |
 
 Behaviour:
 
@@ -230,6 +230,8 @@ Main data areas:
 | 3 Dec 2026 | Colour for meaning only in Savings history (green/red); expense lists stay neutral. |
 | 3 Dec 2026 | Gray theme removed. |
 | 4 Dec 2026 | Savings uses one "+" with an Add money / Withdraw switch instead of two buttons. |
+| 16 Dec 2026 | Phones: docked bottom bar with icons only, and a split Home header (greeting left, time right). Chosen from two options each. |
+| 16 Dec 2026 | Paid bills and installments move below the unpaid ones. |
 | 4 Dec 2026 | Installments get a paid checkbox, placed before the row and centred. |
 | 4 Dec 2026 | Income and bill rows show the name only (no notes, no euro price). |
 | 4 Dec 2026 | Planner categories become a fixed set with icons, picked from a dropdown. |
