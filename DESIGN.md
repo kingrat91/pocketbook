@@ -53,6 +53,13 @@ The visual language, design rules and components of Pocketbook, and how design w
 | Modal | 480px wide, 20px radius, 24px padding, 20px title, 40px fields, border only |
 | Buttons | 40px pill in headers and modals; 28px solid accent "+" in card headers |
 
+**On phones (up to 760px wide)**
+- The nav is a floating bar at the bottom. Pages leave 96px free below the content (plus the phone's gesture area), so nothing ends up hidden behind it.
+- Every control has a touch area of at least 44×44px. It is added invisibly around the control, so the look doesn't change.
+- The active tab shows its icon and label side by side.
+- The bottom bar hides while typing in a page field, and modals cover it.
+- Layouts keep clear of the status bar and the gesture bar (safe areas).
+
 ---
 
 ## 4. Components
