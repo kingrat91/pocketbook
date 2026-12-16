@@ -290,6 +290,7 @@ create table public.pocketbook (
 );
 alter table public.pocketbook enable row level security;
 revoke all on public.pocketbook from anon;
+grant select, insert, update on public.pocketbook to authenticated;
 create policy "Owner only" on public.pocketbook for all to authenticated
   using      (user_id = auth.uid() and auth.jwt() ->> 'email' = 'YOUR_EMAIL@gmail.com')
   with check (user_id = auth.uid() and auth.jwt() ->> 'email' = 'YOUR_EMAIL@gmail.com');
