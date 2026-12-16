@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pocketbook</title>
+<meta name="theme-color" content="#09090a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -413,6 +417,7 @@ body{font-size:14px}
 .pin span.f{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}
 .pin.err{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lockbox .brand-mark.sgn{width:64px;height:64px;border-radius:20px}.lockbox .brand-mark.sgn .i{width:32px;height:32px}.lockbox .btn.primary{margin-top:8px}
 #pin-in{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 .pad{display:grid;grid-template-columns:repeat(3,64px);gap:12px;margin-top:14px}
 .pad button{height:64px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:500;transition:background .15s}
@@ -1208,8 +1213,144 @@ function migrate(d) {
     checks: Object.fromEntries(Object.entries(c.checks || {}).filter(([, day]) => day && day[a.id]).map(([dd]) => [dd, true])) })));
   return { ...b, ...d, settings: { ...b.settings, ...d.settings }, ui: { ...b.ui, ...d.ui }, budget: { ...b.budget, ...d.budget } };
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; return true; } catch (e) { storageOk = false; return false; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; syncSoon(); return true; } catch (e) { storageOk = false; return false; } }
 function commit() { save(); try { render(); } catch (e) { console.error(e); showCrash(e); } }
+
+/* ---------- 2b. sync: Google sign-in + Supabase, with a local copy for offline use ----------
+   The data is always saved in this browser first (localStorage), then copied to Supabase when online.
+   Fill in the two values below from Supabase → Project Settings → API (see README "Hosting and sync").
+   Both are public by design; row-level security in Supabase keeps the data private to the owner.
+   Left empty (or when the file is opened from disk), Pocketbook works on this device only, as before. */
+const SYNC_CFG = { url: "", key: "" };
+const AUTH_KEY = "pocketbook.auth", META_KEY = "pocketbook.sync", BACKUP_KEY = "pocketbook.backup";
+const syncOn = () => !!(SYNC_CFG.url && SYNC_CFG.key) && /^https?:$/.test(location.protocol);
+const readLS = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
+const writeLS = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let SESSION = readLS(AUTH_KEY);                 /* { access_token, refresh_token, expires_at, uid } */
+let META = readLS(META_KEY) || {};              /* { localHash, syncedHash, changedAt, base } */
+const SYNC = { state: "idle", busy: false, again: false, waiting: false, signingIn: false, err: "", timer: 0 };
+const strHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return s.length.toString(36) + "." + h.toString(36); };
+/* What gets synced: everything except per-device view state and the lock state. */
+const syncJson = () => JSON.stringify({ ...S, ui: undefined, settings: { ...S.settings, locked: undefined } });
+const hasData = d => !!(d && ((d.lists || []).length || (d.challenges || []).length || (d.events || []).length || (d.settings && d.settings.name) || d.quickNote ||
+  (d.budget && (Object.keys(d.budget.months || {}).length || (d.budget.expenses || []).length || (d.budget.installments || []).length || (d.budget.savings || []).length || (d.budget.recurring || []).length))));
+/* Notice local edits: remember when the synced part last changed. */
+function noteLocal() {
+  const h = strHash(syncJson());
+  if (!META.localHash && !hasData(S)) META.syncedHash = h;            /* a fresh, empty device has nothing to upload */
+  if (h !== META.localHash) { META.localHash = h; META.changedAt = Date.now(); writeLS(META_KEY, META); }
+}
+const isDirty = () => META.localHash !== META.syncedHash;
+function syncSoon(ms = 1500) { if (!syncOn() || !SESSION) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncNow, ms); }
+const SYNC_TEXT = { idle: "Synced", ok: "Synced", syncing: "Syncing…", offline: "Offline · saved on this device", error: "Couldn't sync · will try again" };
+const syncText = () => !syncOn() ? "Saved on this device" : SYNC.state === "offline" && !isDirty() ? "Offline · up to date" : SYNC_TEXT[SYNC.state];
+function setSync(state, err) {
+  SYNC.state = state; SYNC.err = err ? String(err.message || err) : ""; if (err) console.warn("Sync:", err);
+  const el = document.getElementById("sync-status"); if (el) el.textContent = syncText();
+  const m = document.querySelector(".umenu .who .sub"); if (m) m.textContent = syncText();
+}
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function signIn() {
+  if (!navigator.onLine) { toast("You're offline. Connect to the internet to sign in."); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  writeLS("pocketbook.pkce", verifier);
+  const back = location.origin + location.pathname;
+  location.assign(`${SYNC_CFG.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}&code_challenge=${challenge}&code_challenge_method=s256`);
+}
+function keepSession(r) {
+  SESSION = { access_token: r.access_token, refresh_token: r.refresh_token, expires_at: r.expires_at || Math.floor(Date.now() / 1000) + (r.expires_in || 3600), uid: r.user && r.user.id };
+  writeLS(AUTH_KEY, SESSION);
+}
+async function authPost(path, body) {
+  const res = await fetch(`${SYNC_CFG.url}/auth/v1/${path}`, { method: "POST", headers: { apikey: SYNC_CFG.key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(j.error_description || j.msg || j.message || `Sign-in failed (${res.status})`); e.status = res.status; throw e; }
+  return j;
+}
+/* Back from Google: swap the one-time code for a session. */
+async function finishSignIn() {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  const code = q.get("code"), err = q.get("error_description") || h.get("error_description");
+  if (!code && !err) return;
+  history.replaceState(null, "", location.pathname);
+  if (err) { SYNC.err = err.includes("not allowed") || err.includes("Signups") ? "This Google account can't open this Pocketbook." : err; render(); return; }
+  SYNC.signingIn = true; render();
+  try { keepSession(await authPost("token?grant_type=pkce", { auth_code: code, code_verifier: readLS("pocketbook.pkce") })); SYNC.err = ""; }
+  catch (e) { SYNC.err = e.message; }
+  writeLS("pocketbook.pkce", null); SYNC.signingIn = false; render(); syncNow();
+}
+function signedOut(msg) { SESSION = null; writeLS(AUTH_KEY, null); SYNC.err = msg || ""; render(); }
+async function token() {
+  if (SESSION.expires_at * 1000 - 60000 > Date.now()) return SESSION.access_token;
+  try { keepSession(await authPost("token?grant_type=refresh_token", { refresh_token: SESSION.refresh_token })); }
+  catch (e) { if (e.status >= 400 && e.status < 500) { signedOut("Please sign in again."); } throw e; }
+  return SESSION.access_token;
+}
+async function rest(method, query, body, prefer) {
+  const headers = { apikey: SYNC_CFG.key, Authorization: "Bearer " + await token(), "Content-Type": "application/json" };
+  if (prefer) headers.Prefer = prefer;
+  const res = await fetch(`${SYNC_CFG.url}/rest/v1/pocketbook${query}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 409) return null;                       /* row already exists: someone else got there first */
+  if (res.status === 401) { signedOut("Please sign in again."); throw new Error("Signed out"); }
+  if (!res.ok) throw new Error(`Server said ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return res.status === 204 || method === "POST" ? [] : res.json();
+}
+/* Upload the local copy. With `base`, only if the account copy is still the one we last saw. */
+async function upload(json, base) {
+  const ts = Math.max(META.changedAt || Date.now(), (base || 0) + 1), data = JSON.parse(json);
+  const rows = base == null
+    ? await rest("POST", "", { data, changed_at: ts }, "return=minimal")
+    : await rest("PATCH", `?changed_at=eq.${base}&select=changed_at`, { data, changed_at: ts, updated_at: new Date().toISOString() }, "return=representation");
+  if (!rows || (base != null && !rows.length)) return false;   /* changed in the meantime: look again */
+  Object.assign(META, { base: ts, changedAt: ts, syncedHash: strHash(json) }); writeLS(META_KEY, META);
+  return true;
+}
+function keepBackup(data, from) { writeLS(BACKUP_KEY, { at: Date.now(), from, data }); }
+function applyRemote(row) {
+  const ui = S.ui, locked = S.settings.locked;
+  S = migrate(row.data); S.ui = { ...S.ui, ...ui }; S.settings.locked = locked;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  const h = strHash(syncJson());
+  Object.assign(META, { base: row.changed_at, changedAt: row.changed_at, localHash: h, syncedHash: h }); writeLS(META_KEY, META);
+  try { render(); } catch (e) { showCrash(e); }
+}
+async function syncNow() {
+  if (!syncOn() || !SESSION) return;
+  if (SYNC.busy) { SYNC.again = true; return; }
+  clearTimeout(SYNC.timer);
+  if (!navigator.onLine) { setSync("offline"); return; }
+  SYNC.busy = true; setSync("syncing");
+  try {
+    noteLocal();
+    for (let tries = 0; tries < 3; tries++) {
+      const head = (await rest("GET", "?select=changed_at"))[0];
+      const json = syncJson(), dirty = isDirty();
+      if (!head) { if (!hasData(S) || await upload(json, null)) break; continue; }
+      if (head.changed_at === META.base) { if (!dirty || await upload(json, head.changed_at)) break; continue; }
+      /* The account copy changed on another device. */
+      if (FORM) { SYNC.waiting = true; break; }                  /* don't swap data under an open form; retry when it closes */
+      const row = (await rest("GET", "?select=data,changed_at"))[0]; if (!row) continue;
+      if (!dirty || !hasData(S)) { applyRemote(row); break; }
+      /* Both copies changed: the newer one wins, the other is kept as a backup (Settings → Restore). */
+      if ((META.changedAt || 0) > row.changed_at) { keepBackup(row.data, "your account"); if (await upload(json, row.changed_at)) break; }
+      else { keepBackup(JSON.parse(json), "this device"); applyRemote(row); setTimeout(() => toast("Updated from your other device. Your edits here are in Settings → Restore.")); break; }
+    }
+    setSync("ok");
+  } catch (e) { setSync(navigator.onLine ? "error" : "offline", e); }
+  SYNC.busy = false;
+  if (SYNC.again) { SYNC.again = false; syncSoon(300); }
+}
+function signInView() {
+  const msg = SYNC.signingIn ? "Signing in…" : SYNC.err;
+  return `<div class="lockbox"><span class="brand-mark sgn">${ic("grid")}</span><h2>Pocketbook</h2><p>Sign in to open your Pocketbook</p>
+    ${SYNC.signingIn ? "" : `<button class="btn primary" data-act="signIn">Continue with Google</button>`}
+    ${msg ? `<span class="sub ${SYNC.err ? "bad" : ""}" role="status">${esc(msg)}</span>` : ""}</div>`;
+}
+window.addEventListener("online", () => syncSoon(200));
+window.addEventListener("offline", () => setSync("offline"));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncSoon(200); else if (SESSION) { noteLocal(); if (isDirty()) syncNow(); } });
+setInterval(() => { if (document.visibilityState === "visible") syncNow(); }, 60000);
 
 /* ---------- 3. ui kit ---------- */
 const chk = (on, act, data = "", lg = false) => { const t = /title="([^"]*)"/.exec(data); return `<button class="chk ${on ? "on" : ""} ${lg ? "lg" : ""}" data-act="${act}" ${data} aria-pressed="${!!on}" aria-label="${t ? t[1] : "Done"}">${ic("check")}</button>`; };
@@ -1305,7 +1446,7 @@ function updateFx() { document.querySelectorAll("#dlg [data-fx]").forEach(el => 
   out.textContent = fxEur(n) && !isNaN(v) ? `= ${nf.format(Math.round(v * S.settings.eurRate))} ${S.settings.currency} at ${nf.format(S.settings.eurRate)} per euro` : ""; }); }
 function syncDeps() { document.querySelectorAll("#dlg [data-dep]").forEach(el => { const on = document.getElementById("f_" + el.dataset.dep).checked; el.disabled = !on; el.closest(".tgl").classList.toggle("off", !on); }); }
 let OPENER = null;
-function closeModal() { FORM = null; document.getElementById("modal").innerHTML = ""; const o = OPENER; OPENER = null;
+function closeModal() { FORM = null; document.getElementById("modal").innerHTML = ""; if (SYNC.waiting) { SYNC.waiting = false; syncSoon(300); } const o = OPENER; OPENER = null;
   if (o) setTimeout(() => { if (document.getElementById("dlg")) return; const q = `[data-act="${o.act}"]` + (o.id ? `[data-id="${o.id}"]` : "") + (o.d ? `[data-d="${o.d}"]` : "") + (o.c ? `[data-c="${o.c}"]` : ""); const el = document.querySelector(q); if (el) el.focus(); }, 30); }
 function submitForm() {
   const vals = {};
@@ -1853,9 +1994,10 @@ function viewSettings() {
     ${S.settings.currency !== "EUR" ? `<div class="setrow"><div class="t"><b>Euro exchange rate</b><span class="sub">Used when you enter an amount in euros. Amounts are saved in ${esc(S.settings.currency)} at this rate.</span></div><div class="fxg" style="align-items:center;width:200px"><span class="sub" style="white-space:nowrap">1 EUR =</span><input class="inp" type="number" step="any" min="0" id="set-rate" aria-label="Euro exchange rate" value="${S.settings.eurRate}" data-chg="setRate" style="width:100%"></div></div>` : ""}
   </section>
   <section class="card">
-    <div class="setrow"><div class="t"><b>Back up or move your data</b><span class="sub">Everything is stored in this browser on this device${storageOk ? "" : ' <span class="bad">(storage is unavailable here, so changes will not be kept)</span>'}. Export a backup to keep it safe or to move it to another device.</span></div><button class="btn" data-act="exportData">Export</button><button class="btn" data-act="importData">Import</button></div>
+    ${syncOn() ? `<div class="setrow"><div class="t"><b>Sync</b><span class="sub"><span id="sync-status">${syncText()}</span>. Signed in with Google; a copy is kept on this device so Pocketbook also works offline.</span></div>${readLS(BACKUP_KEY) ? `<button class="btn" data-act="restoreBackup">Restore previous copy</button>` : ""}<button class="btn" data-act="signOut">Sign out</button></div>` : ""}
+    <div class="setrow"><div class="t"><b>Back up or move your data</b><span class="sub">${syncOn() ? "Export a backup file to keep a copy of your own. Import replaces everything, on all your devices." : `Everything is stored in this browser on this device${storageOk ? "" : ' <span class="bad">(storage is unavailable here, so changes will not be kept)</span>'}. Export a backup to keep it safe or to move it to another device.`}</span></div><button class="btn" data-act="exportData">Export</button><button class="btn" data-act="importData">Import</button></div>
     <div class="setrow"><div class="t"><b>Example data</b><span class="sub">Replace everything with a filled-in example to explore the app.</span></div><button class="btn" data-act="loadSample">Load example</button></div>
-    <div class="setrow"><div class="t"><b>Erase everything</b><span class="sub">Delete all budgets, lists and challenges from this browser.</span></div><button class="btn danger" data-act="resetData">Erase all data</button></div>
+    <div class="setrow"><div class="t"><b>Erase everything</b><span class="sub">Delete all budgets, lists and challenges ${syncOn() ? "from your account and every device" : "from this browser"}.</span></div><button class="btn danger" data-act="resetData">Erase all data</button></div>
   </section></div>`;
 }
 function sampleData() {
@@ -1901,7 +2043,7 @@ const avatar = (cls = "") => `<span class="av ${cls}">${S.settings.photo ? `<img
 const pinHash = p => { let h = 5381; for (const ch of "pb:" + p) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0; return h.toString(36); };
 function userBlock() {
   const name = S.settings.name || "You";
-  return `<div class="ublock">${UM ? `<div class="umenu" role="menu"><div class="who">${avatar()}<div><b>${esc(name)}</b><span class="sub">Saved on this device</span></div></div>
+  return `<div class="ublock">${UM ? `<div class="umenu" role="menu"><div class="who">${avatar()}<div><b>${esc(name)}</b><span class="sub">${syncText()}</span></div></div>
       <button class="mi" data-act="nav" data-r="profile" role="menuitem">${ic("user")}Profile</button>
       <button class="mi" data-act="nav" data-r="prefs" role="menuitem">${ic("gear")}Settings</button>
       <div class="acc-row"><div class="lbl">Accent colour</div>${accDots()}</div><hr>
@@ -1983,6 +2125,7 @@ function render() {
   const seenIds = S.ui.route === "budget" && lastRoute.startsWith("budget|") ? new Set([...document.querySelectorAll(".bud .br[data-id]")].map(r => r.dataset.id)) : null;
   applyAccent();
   const lk = document.getElementById("lock");
+  if (syncOn() && !SESSION) { lk.innerHTML = signInView(); document.getElementById("rail").innerHTML = ""; document.getElementById("main").innerHTML = ""; lastRoute = ""; return; }
   if (S.settings.locked && S.settings.pin) { lk.innerHTML = lockView(); document.getElementById("rail").innerHTML = ""; document.getElementById("main").innerHTML = ""; lastRoute = ""; setTimeout(() => { const pi = document.getElementById("pin-in"); if (pi) pi.focus(); }); return; }
   lk.innerHTML = "";
   if (!VIEWS[S.ui.route]) S.ui.route = "dashboard";
@@ -2009,6 +2152,12 @@ const findItem = (id, listId) => { for (const l of S.lists) { if (listId && l.id
 
 const A = {
   userMenu: () => { UM = !UM; renderUser(); },
+  signIn: () => { signIn().catch(e => { SYNC.err = e.message; render(); }); },
+  signOut: () => { noteLocal(); confirmDlg("Sign out?", (isDirty() ? "Some changes haven't synced yet and will be lost. " : "") + "Your data stays in your account. This device's copy is removed until you sign in again.", "Sign out", () => {
+    const t = SESSION; if (t) fetch(`${SYNC_CFG.url}/auth/v1/logout`, { method: "POST", headers: { apikey: SYNC_CFG.key, Authorization: "Bearer " + t.access_token } }).catch(() => {});
+    [META_KEY, BACKUP_KEY, AUTH_KEY].forEach(k => writeLS(k, null)); META = {}; SESSION = null; S = blank(); }); },
+  restoreBackup: () => { const b = readLS(BACKUP_KEY); if (!b) return; confirmDlg("Restore the previous copy?", `This brings back the copy from ${b.from}, saved ${new Date(b.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. What you see now is kept as the previous copy.`, "Restore", () => {
+    const ui = S.ui, locked = S.settings.locked; keepBackup(JSON.parse(syncJson()), "before restoring"); S = migrate(b.data); S.ui = ui; S.settings.locked = locked; setTimeout(() => toast("Previous copy restored")); }); },
   logout: () => { UM = false; if (!S.settings.pin) { renderUser(); pinForm(true); return; } S.settings.locked = true; PINBUF = ""; PINERR = false; commit(); },
   photoPick: () => document.getElementById("photo-in").click(),
   photoDel: () => { S.settings.photo = ""; commit(); },
@@ -2079,12 +2228,12 @@ const A = {
   actDel: d => { const c = curCh(); c.activities = c.activities.filter(a => a.id !== d.id); Object.values(c.checks).forEach(day => delete day[d.id]); commit(); },
   // data
   loadSample: () => { const go = () => { S = sampleData(); }; const has = S.lists.length || S.challenges.length || Object.keys(S.budget.months).length; if (has) confirmDlg("Replace your data with the example?", "Your current budgets, lists and challenges will be overwritten.", "Replace", go); else { go(); commit(); toast("Example data loaded"); } },
-  resetData: () => confirmDlg("Erase all data?", "This removes everything from this browser and cannot be undone. Export a backup first if you might want it back.", "Erase everything", () => { const s = S.settings; S = blank(); S.settings.currency = s.currency; S.settings.name = s.name; S.ui.route = "prefs"; }),
+  resetData: () => confirmDlg("Erase all data?", (syncOn() ? "This removes everything from your account and every device" : "This removes everything from this browser") + " and cannot be undone. Export a backup first if you might want it back.", "Erase everything", () => { const s = S.settings; S = blank(); S.settings.currency = s.currency; S.settings.name = s.name; S.ui.route = "prefs"; }),
   exportData: () => { const json = JSON.stringify(S, null, 1);
     openForm({ title: "Export backup", desc: "Copy this text and keep it somewhere safe, or download it as a file. Use Import on another device to restore it.", fields: [], html: `<div class="fld"><textarea class="inp mono" id="exp-text" rows="8" readonly>${esc(json)}</textarea></div><div class="quick"><button type="button" class="btn" data-act="copyExport">Copy to clipboard</button><button type="button" class="btn" data-act="downloadExport">Download file</button></div>` }); },
   copyExport: () => { const t = document.getElementById("exp-text"); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast("Copied"), () => { try { document.execCommand("copy"); toast("Copied"); } catch (e) { toast("Select the text and copy it manually"); } }); },
   downloadExport: () => { try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([document.getElementById("exp-text").value], { type: "application/json" })); a.download = `life-dashboard-${today()}.json`; a.click(); } catch (e) { toast("Download is not available here. Use Copy instead."); } },
-  importData: () => openForm({ title: "Import backup", desc: "Paste a backup or choose a backup file. This replaces everything currently in this browser.", submit: "Import and replace", fields: [{ name: "json", label: "Backup text", type: "textarea", rows: 7, required: true }], html: `<div class="fld"><input type="file" id="imp-file" accept=".json,application/json" data-chg="impFile"></div>`,
+  importData: () => openForm({ title: "Import backup", desc: "Paste a backup or choose a backup file. " + (syncOn() ? "This replaces everything in Pocketbook, on all your devices." : "This replaces everything currently in this browser."), submit: "Import and replace", fields: [{ name: "json", label: "Backup text", type: "textarea", rows: 7, required: true }], html: `<div class="fld"><input type="file" id="imp-file" accept=".json,application/json" data-chg="impFile"></div>`,
     onSubmit: v => { try { const d = JSON.parse(v.json); if (!d || !d.budget || !Array.isArray(d.lists)) throw 0; S = migrate(d); S.ui.route = "dashboard"; setTimeout(() => toast("Backup imported")); } catch (e) { setTimeout(() => toast("That doesn't look like a valid backup")); } } })
 };
 /* change + input handlers (input handlers save without re-rendering, so typing is never interrupted) */
@@ -2141,6 +2290,8 @@ function showCrash(err) { const m = document.getElementById("main"); if (!m) ret
   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn primary" onclick="S.ui.route='dashboard';S.ui.listId=null;save();location.reload()">Go to Home</button><button class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify(S));this.textContent='Data copied'">Copy my data</button></div></div>`; }
 window.addEventListener("error", e => showCrash(e.error || e.message));
 load(); try { render(); } catch (e) { console.error(e); showCrash(e); }
+if (syncOn()) { if (/[?&](code|error_description)=|#error/.test(location.search + location.hash)) finishSignIn(); else syncNow(); }
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>

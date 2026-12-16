@@ -85,5 +85,5 @@ Nav Tab, Tab Pill, Button, Button/Ghost, Button/Icon, Add Button, Avatar, Card H
 - Decide ambiguous requests together before building; show visual options side by side before changing a direction.
 - Ask before starting long or costly work.
 - Keep verification light: one screenshot per visible change.
-- Every change comes with a suggested commit summary for GitHub Desktop.
+- Every change comes as a pull request with a short, clear name, reviewed and merged on github.com.
 - Figma and the app stay in sync. The owner's own Figma edits are never reverted.
