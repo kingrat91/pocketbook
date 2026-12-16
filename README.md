@@ -8,7 +8,7 @@ A private, single-user web app for the everyday admin of life: money, small chal
 | **Status** | MVP in personal testing |
 | **Platform** | Web, desktop first, works on mobile |
 | **Stack** | One HTML file, plain JavaScript and CSS, no build step |
-| **Data** | Stored in the browser (localStorage), per device |
+| **Data** | Saved on each device (localStorage) and synced through Supabase after Google sign-in |
 | **Design** | [DESIGN.md](DESIGN.md) · Figma file `V7EWhteSdmlNy4gnsiyQJC`, page "Pocketbook" |
 | **Last updated** | 16 December 2026 |
 
@@ -25,6 +25,7 @@ A private, single-user web app for the everyday admin of life: money, small chal
 7. [Decisions log](#7-decisions-log)
 8. [Roadmap and backlog](#8-roadmap-and-backlog)
 9. [Known limitations](#9-known-limitations)
+10. [Hosting and sync setup](#10-hosting-and-sync-setup)
 
 Design rules, components and how we work on the design are in **[DESIGN.md](DESIGN.md)**.
 ---
@@ -51,7 +52,7 @@ One person (the owner), using it mostly on a home computer at the weekend and at
 - **Motivating, not gamified.** Progress bars and a small celebration, no points or streak shaming.
 - **Fun is in setting things up.** Lists and challenges are quick to create; no rigid routines.
 - **Consistent language.** A widget is named like the page it opens (Budget, Challenges, Planner, Calendar). The same words are used everywhere ("challenge", not "goal").
-- **Private by default.** No account, no server; data stays on the device until the owner moves it.
+- **Private by default.** Only the owner's Google account can sign in, and the database only answers to that account.
 
 ---
 
@@ -66,10 +67,10 @@ One person (the owner), using it mostly on a home computer at the weekend and at
 - Calendar: month view with events, tasks with due dates and challenge days
 - Profile (name, photo), Settings, accent themes, PIN lock
 - Export and import of all data
+- Google sign-in and sync between devices, working offline
 
 ### Out of scope (for now)
 
-- Accounts, sign-in and sync between devices (see [Roadmap](#8-roadmap-and-backlog))
 - Sharing with other people
 - Bank connections or automatic transaction import
 - Notifications and reminders
@@ -89,7 +90,7 @@ Top bar: logo, a pill-shaped navigation, and the avatar menu on the right.
 | 4 | **Planner** | Lists, checklists and notes |
 | 5 | **Calendar** | The month: events, due tasks, challenge days |
 
-**Avatar menu:** Profile, Settings, accent colour, Log out (locks the app with the PIN).
+**Avatar menu:** sync status, Profile, Settings, accent colour, Log out (locks the app with the PIN).
 
 Every page uses the same header: a light 44px title, a muted subtitle, and the main actions on the right (pill buttons, month switcher).
 
@@ -170,7 +171,7 @@ Each challenge is one small, separate habit (for example "No sugar" or "Gym").
 | Area | Options |
 |---|---|
 | **Profile** | Name (used in the greeting and the top bar), photo (initials when empty) |
-| **Settings** | Accent colour, currency, euro exchange rate, export and import, example data, erase everything |
+| **Settings** | Accent colour, currency, euro exchange rate, sync status and Sign out, export and import, example data, erase everything |
 | **Accent themes** | Violet, Lime, Cyan, Yellow, Orange, Red, Pink. The background gradient and card tint follow the accent. |
 | **PIN lock** | Log out locks the app until the 4-digit PIN is entered. It keeps casual eyes out; it is not strong security. |
 
@@ -178,10 +179,12 @@ Each challenge is one small, separate habit (for example "No sugar" or "Gym").
 
 ## 5. Data and storage
 
-- All data is saved as one JSON object in the browser's localStorage under the key `life-dashboard.v1`.
-- Storage is **per browser and per address**. The Claude artifact, a local copy of the HTML file, another browser or the phone each have their own separate data.
-- **Moving data:** Settings → Export → Copy, then Settings → Import in the other place. Import replaces everything there.
-- **Backups:** export regularly; there is no automatic backup.
+- All data is saved as one JSON object in the browser's localStorage under the key `life-dashboard.v1`, so the app opens and saves without internet.
+- **Sync:** after signing in with Google, every change is copied to Supabase (one row per account in the table `pocketbook`) a moment after it is made, or as soon as the device is back online. Other devices pick it up when they open, come back online, return to the foreground, or once a minute.
+- **Not synced:** the current page and other view state (`ui`), and whether the PIN lock is on (each device locks separately).
+- **Conflicts:** if both devices were edited while offline, the copy changed most recently wins everywhere. The other copy is kept on that device as a backup: Settings → Sync → **Restore previous copy**.
+- **Sign out** (Settings → Sync) removes this device's copy; the data stays in the account.
+- **Moving data by hand:** Settings → Export, then Settings → Import. Import replaces everything, on all devices.
 - **Migrations** run on load, so older data keeps working. Example: challenges that used to contain several activities are split into separate challenges, keeping every tick.
 
 Main data areas:
@@ -208,6 +211,8 @@ Main data areas:
   - one view function per page (`VIEWS`);
   - actions, change and input handlers wired through `data-act`, `data-chg` and `data-inp` attributes;
   - `openForm()` builds every modal.
+- **Sync:** section "2b. sync" in the script. `SYNC_CFG` holds the Supabase project URL and public (anon) key. Sign-in uses Supabase Auth with Google (PKCE, no extra library); data goes through the Supabase REST API with plain `fetch`. Opened from disk, or with `SYNC_CFG` empty, the app works on this device only, as before.
+- **Offline:** `sw.js` (service worker) keeps a copy of the page, icons and font; `manifest.webmanifest` and the icons let it be installed on a phone's home screen.
 - **Forms** are handled in script rather than by the browser's form submission, so they also work where submission is blocked (for example inside a file preview).
 - **Hosting:** GitHub Pages from this repository. Every change merged into `main` goes live within a minute or two.
 - **Turning on GitHub Pages (once):** on github.com open the repository → **Settings** → **Pages** (left menu) → under *Build and deployment* set **Source** to *Deploy from a branch*, **Branch** to `main` and folder `/ (root)` → **Save**. After a minute the page shows the live address.
@@ -234,6 +239,7 @@ Main data areas:
 | 4 Dec 2026 | Navigation order: Home, Budget, Challenges, Planner, Calendar. |
 | 4 Dec 2026 | Confetti stays multicolour. |
 | 16 Dec 2026 | Hosted on GitHub Pages; the app file is now `index.html`. |
+| 16 Dec 2026 | Google sign-in and Supabase sync, local copy first. Conflicts: newest copy wins, the other is kept as a restorable backup. Sign-in screen reuses the PIN screen layout. |
 
 ---
 
@@ -243,7 +249,6 @@ Main data areas:
 
 | Priority | Item | Notes |
 |---|---|---|
-| High | **Private hosting and sync** | Personal GitHub repository + hosting, Supabase for data, Google sign-in limited to the owner's account. Keep a local copy for offline use. Not in the company GitHub. Paused until the pages are tidied. |
 | Medium | **Planner suggestions** | Suggest past items while typing, and "Add items from last time" when creating a similar list. Mock in Figma first. |
 | Medium | **Partial weeks for weekly challenges** | A challenge starting mid-week gets a fair share of its weekly target for that first week. |
 
@@ -257,7 +262,52 @@ Main data areas:
 
 ## 9. Known limitations
 
-- Data lives in one browser on one device; there is no sync yet.
+- Sync keeps whole copies, not single entries: edits made on two devices while both are offline are not merged (see Conflicts in [Data and storage](#5-data-and-storage)).
+- The Supabase free plan pauses a project after a week without any use; opening Pocketbook counts as use. If it pauses, restore it from the Supabase dashboard; the app keeps working offline meanwhile.
 - The PIN lock is a privacy screen, not encryption.
-- The Claude artifact viewer can't download files, so export uses Copy.
+- The old Claude artifact copy is not synced; use the GitHub Pages address.
 - Calendar events keep their own colour; everything else follows the accent.
+
+---
+
+## 10. Hosting and sync setup
+
+Done once. Nothing private goes in this repository: the Supabase URL and anon key are public by design, and the owner's email lives only in Supabase.
+
+### 10.1 GitHub Pages
+Repository → **Settings** → **Pages** → Source *Deploy from a branch*, Branch `main`, folder `/ (root)` → **Save**. Address: https://kingrat91.github.io/pocketbook/
+
+### 10.2 Supabase project (free plan)
+1. Create a project at supabase.com. Region close to you; save the database password in a password manager (the app doesn't need it).
+2. **SQL Editor** → New query → paste and run (replace the email with yours here only, never in this repository):
+
+```sql
+create table public.pocketbook (
+  user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
+  data       jsonb not null,
+  changed_at bigint not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.pocketbook enable row level security;
+revoke all on public.pocketbook from anon;
+create policy "Owner only" on public.pocketbook for all to authenticated
+  using      (user_id = auth.uid() and auth.jwt() ->> 'email' = 'YOUR_EMAIL@gmail.com')
+  with check (user_id = auth.uid() and auth.jwt() ->> 'email' = 'YOUR_EMAIL@gmail.com');
+```
+
+3. **Project Settings → API**: copy the Project URL and the anon / publishable key into `SYNC_CFG` in `index.html`. Never use the `service_role` / secret key.
+
+### 10.3 Google sign-in
+1. In Google Cloud Console create a project, set up the OAuth consent screen (External, **Testing** mode, add only your own Google account as a test user), then create an OAuth client ID of type *Web application* with the redirect URI that Supabase shows (Authentication → Sign In / Providers → Google, "Callback URL").
+2. Paste the client ID and secret into Supabase's Google provider and enable it.
+3. Supabase → Authentication → **URL Configuration**: Site URL and Redirect URLs = `https://kingrat91.github.io/pocketbook/`.
+
+### 10.4 Locking it to one account
+Three locks, any one of which keeps others out:
+- Google consent screen in Testing mode with only you as a test user.
+- After your first successful sign-in: Supabase → Authentication → Sign In / Providers → turn off **Allow new users to sign up**.
+- The row-level security policy above only answers to your email.
+
+### 10.5 Phone
+Open the address in Chrome on Android, sign in, then ⋮ → **Add to home screen** (or **Install app**).
+
