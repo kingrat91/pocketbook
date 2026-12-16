@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Pocketbook</title>
 <meta name="theme-color" content="#09090a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1112,6 +1112,20 @@ main input[type=number]{padding-top:0!important;padding-bottom:0!important}
   background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 60%,rgba(255,255,255,.02));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .hw .lnum{font-size:36px!important}
+/* ---------- phones (up to 760px): room for the bottom bar, safe areas, 44px tap targets, scrollable modals ---------- */
+@media (max-width:760px){
+  main,main.fit{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  .rail{padding:8px 12px calc(8px + env(safe-area-inset-bottom))!important}
+  .cap .nav{flex-direction:row;white-space:nowrap}
+  /* bigger touch area without changing how controls look */
+  .cap .nav,.rail .ubtn,.chk,.hc,.addb,.icon-btn,.back,.ssort,.sall,.acc-dot,.btn,.ftabs button,.seg label{position:relative}
+  .cap .nav::after,.rail .ubtn::after,.chk::after,.hc::after,.addb::after,.icon-btn::after,.back::after,.ssort::after,.sall::after,.acc-dot::after,.btn::after,.ftabs button::after,.seg label::after{
+    content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+  /* modals cover the bottom bar and keep clear of the status bar and gesture bar */
+  .ovl{z-index:70;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+  /* hide the bottom bar while typing, so it doesn't ride up on the keyboard */
+  body:has(main input:not([type=checkbox]):not([type=radio]):focus,main textarea:focus) .rail{display:none}
+}
 </style>
 </head>
 <body>
