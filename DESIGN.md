@@ -54,12 +54,15 @@ The visual language, design rules and components of Pocketbook, and how design w
 | Buttons | 40px pill in headers and modals; 28px solid accent "+" in card headers |
 
 **On phones (up to 760px wide)**
-- The nav is a floating bar at the bottom. Pages leave 96px free below the content (plus the phone's gesture area), so nothing ends up hidden behind it.
+- Navigation is a docked bar along the bottom edge: icons only (24px, with their names for screen readers), a 56×40px accent pill on the active page, and the avatar on the right. Pages leave 96px free below the content (plus the phone's gesture area), so nothing ends up hidden behind it.
 - Every control has a touch area of at least 44×44px. It is added invisibly around the control, so the look doesn't change.
-- The active tab shows its icon and label side by side.
 - The bottom bar hides while typing in a page field, and modals cover it.
 - Layouts keep clear of the status bar and the gesture bar (safe areas).
-- Home stacks into one column in the desktop reading order: Budget, Calendar, Challenges, Planner. The greeting is 32px and the clock 48px. The calendar's hover tips are off on touch screens (a tap opens the day).
+- Page titles are 32px.
+- Home header is split: the greeting (24px) on the left, the time (40px, light) on the right with the moon and date under it. The subtitle is hidden.
+- Home stacks into one column in the desktop reading order: Budget, Calendar, Challenges, Planner. The calendar's hover tips are off on touch screens (a tap opens the day).
+- Budget: the donut sits on top, with the legend full width below it.
+- Challenges: each card has the name, rule and progress on the first line and the 7 days across the full width below.
 
 ---
 

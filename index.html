@@ -1125,6 +1125,40 @@ main input[type=number]{padding-top:0!important;padding-bottom:0!important}
 }
 /* touch screens: no hover tooltips on the Home calendar (a tap opens the day instead) */
 @media (hover:none){.mcal .d[data-tip]::before{display:none!important}}
+/* ---------- Budget and Challenges on phones ---------- */
+@media (max-width:760px){
+  /* Budget: donut on top, full-width legend below */
+  .bud .donut{grid-template-columns:1fr;gap:20px}
+  .bud .dleg>div{height:32px}
+  .bud .dleg .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Challenges: name and progress on the first line, the 7 days on a full-width line below */
+  .gl .ghd,.gl .grow:not(.fin){grid-template-columns:repeat(7,minmax(0,1fr));column-gap:0}
+  .gl .ghd>span:first-child,.gl .ghd>span:last-child{display:none}
+  .gl .grow:not(.fin){padding:4px 16px 12px;row-gap:4px}
+  .gl .grow:not(.fin) .gn{grid-column:1/6;grid-row:1}
+  .gl .grow:not(.fin) .gp{grid-column:6/8;grid-row:1;padding-left:8px}
+  .gl .grow:not(.fin) .gc{grid-row:2;height:40px;border-radius:10px}
+  .gl .grow.fin{grid-template-columns:minmax(0,1fr) auto}
+  .gl .gp .bar{display:block}
+}
+/* Budget rows: the hover fill reaches 12px past the text on both sides */
+.bud .row.br,.bud .row.ir{margin:0 -8px;padding:0 12px}
+.bud .row.br .grip{left:-6px}
+.bud .bl.bcap{margin:0 -12px;padding-left:12px;padding-right:12px}
+/* ---------- phones: page titles, Home header (split) and the docked bottom bar ---------- */
+@media (max-width:760px){
+  .bud .bhead h1{font-size:32px;margin-bottom:4px}.bud .bhead{margin-bottom:24px}
+  .homev .hello{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;margin:4px 0 24px!important}
+  .homev .hello h1{font-size:24px!important;line-height:1.2}.homev .hello p.sub{display:none}
+  .homev .clock{text-align:right}.homev .clock b{font-size:40px!important;font-weight:200}
+  .homev .clock .cdate{font-size:13px;margin-top:4px;gap:6px}.homev .clock .cdate .moon{width:12px;height:12px}
+  .rail{left:0!important;right:0!important;bottom:0!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;justify-content:space-around!important;align-items:center;background:rgba(14,11,28,.88)!important;backdrop-filter:blur(24px)!important;-webkit-backdrop-filter:blur(24px)!important;border-top:1px solid rgba(255,255,255,.08)!important}
+  .rail .cap{flex:1;justify-content:space-around;background:none;border:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .cap .nav{width:56px;height:40px;padding:0;justify-content:center;border-radius:20px}
+  .cap .nav span,.cap .nav.on span{display:none}.cap .nav svg.i{width:24px;height:24px}
+  .rail .ubtn .av{width:36px;height:36px}
+  .umenu{bottom:calc(64px + env(safe-area-inset-bottom))!important}
+}
 /* ---------- phones (up to 760px): room for the bottom bar, safe areas, 44px tap targets, scrollable modals ---------- */
 @media (max-width:760px){
   main,main.fit{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -1615,8 +1649,9 @@ function viewBudget() {
   const txt = (name, sub, muted) => `<div class="t"><div class="${muted ? "mut" : ""}">${esc(name)}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
   const grip = (kind, id) => `<span class="grip" data-rg="${kind}" data-id="${id}" title="Drag to reorder" aria-hidden="true">${ic("grip")}</span>`;
   const incomeRows = m.income.map(x => `<div class="row br" data-act="editIncome" data-id="${x.id}" data-rk="income" tabindex="0">${grip("income", x.id)}${txt(x.name, "")}${amt(x)}</div>`);
-  const billRows = m.bills.map(x => `<div class="row br" data-act="editBill" data-id="${x.id}" data-rk="bills" tabindex="0">${grip("bills", x.id)}${chk(x.paid, "billPaid", `data-id="${x.id}" title="${esc(x.name)} paid"`)}${txt(x.name, "", x.paid)}${amt(x, x.paid)}</div>`);
-  const instRows = S.budget.installments.map(i => {
+  const billRows = [...m.bills].sort((a, b) => !!a.paid - !!b.paid).map(x => `<div class="row br" data-act="editBill" data-id="${x.id}" data-rk="bills" tabindex="0">${grip("bills", x.id)}${chk(x.paid, "billPaid", `data-id="${x.id}" title="${esc(x.name)} paid"`)}${txt(x.name, "", x.paid)}${amt(x, x.paid)}</div>`);
+  const instRank = i => !B.instDue(i, k) ? 2 : i.paid.includes(k) ? 1 : 0;
+  const instRows = [...S.budget.installments].sort((a, b) => instRank(a) - instRank(b)).map(i => {
     const left = B.instLeft(i), bal = B.instBalance(i), p = i.total ? 1 - bal / i.total : 1, due = B.instDue(i, k), end = left ? B.instEnd(i) : null, done = i.count - left;
     return `<div class="row br ir ${due ? "" : "off"}" data-act="editInst" data-id="${i.id}" data-rk="inst" tabindex="0">${grip("inst", i.id)}${due ? chk(i.paid.includes(k), "instPaid", `data-id="${i.id}" title="${esc(i.name)} paid in ${monthLabel(k).split(" ")[0]}"`) : `<span class="chk ph" aria-hidden="true"></span>`}<div class="t"><div class="top"><span class="nm">${esc(i.name)}</span><span class="mo num">${nf.format(i.monthly)} ${esc(S.settings.currency)} / mo</span></div>
       <div class="bar"><i style="width:${p * 100}%"></i></div>
@@ -1932,6 +1967,14 @@ const HICON = {
 function fitRows() { document.querySelectorAll(".homev .hw .rows").forEach(box => { const kids = [...box.children]; kids.forEach(k => k.style.display = ""); if (getComputedStyle(box).overflow !== "hidden") return; const lim = box.getBoundingClientRect().bottom + 1; kids.forEach(k => { if (k.getBoundingClientRect().bottom > lim) k.style.display = "none"; }); }); }
 window.addEventListener("resize", () => { clearTimeout(fitRows.t); fitRows.t = setTimeout(fitRows, 80); });
 /* A row you just added may sit below a section's scroll: bring it into view and highlight it briefly. */
+/* Budget rows keep their list's scroll position across a re-render, and rows that changed place (e.g. a bill ticked as paid) slide to their new spot. */
+const BUD_SCROLLERS = ".bud .bscroll, .bud .bl, .bud .shlist";
+const rowKey = r => (r.dataset.rk || "") + ":" + r.dataset.id;
+function budgetSnap() { return { rows: new Map([...document.querySelectorAll(".bud .br[data-id]")].map(r => [rowKey(r), r.getBoundingClientRect().top])), boxes: [...document.querySelectorAll(BUD_SCROLLERS)].map(b => b.scrollTop) }; }
+function budgetSlide(k) { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".bud .br[data-id]").forEach(r => { const o = k.rows.get(rowKey(r)); if (o == null) return; const dy = o - r.getBoundingClientRect().top; if (Math.abs(dy) < 2) return;
+    r.style.transition = "none"; r.style.transform = `translateY(${dy}px)`; r.getBoundingClientRect();
+    r.style.transition = "transform .4s cubic-bezier(.2,.8,.2,1) .12s"; r.style.transform = ""; r.addEventListener("transitionend", () => { r.style.transition = ""; }, { once: true }); }); }
 function showNewRows(seen) { if (!seen) return; document.querySelectorAll(".bud .bl .br[data-id]").forEach(r => { if (seen.has(r.dataset.id)) return; const box = r.closest(".bl");
   if (box && box.scrollHeight > box.clientHeight) box.scrollTop = r.offsetTop - box.offsetTop - 8; r.classList.add("flash"); setTimeout(() => r.classList.remove("flash"), 1600); }); }
 /* Savings history shows only the rows that fully fit next to Income; it never makes the card taller. */
@@ -2150,6 +2193,7 @@ function applyAccent() { if (String(S.settings.accent).toLowerCase() === "#8a8d9
   if (t) { r.setProperty("--glow", t.glow); r.setProperty("--hue2", t.hue2); t.base.forEach((c, i) => r.setProperty(`--base${i + 1}`, c)); t.card.forEach((c, i) => r.setProperty(`--card${i + 1}`, c)); } else ["--glow", "--hue2", "--base1", "--base2", "--base3", "--card1", "--card2", "--card3"].forEach(k => r.removeProperty(k)); }
 function render() {
   const seenIds = S.ui.route === "budget" && lastRoute.startsWith("budget|") ? new Set([...document.querySelectorAll(".bud .br[data-id]")].map(r => r.dataset.id)) : null;
+  const keep = seenIds ? budgetSnap() : null;
   applyAccent();
   const lk = document.getElementById("lock");
   if (syncOn() && !SESSION) { lk.innerHTML = signInView(); document.getElementById("rail").innerHTML = ""; document.getElementById("main").innerHTML = ""; lastRoute = ""; return; }
@@ -2158,15 +2202,16 @@ function render() {
   if (!VIEWS[S.ui.route]) S.ui.route = "dashboard";
   const counts = { planner: S.lists.length || "", challenges: S.challenges.filter(c => cInfo(c).status === "active").length || "" };
   document.getElementById("rail").innerHTML = `<div class="brand"><span class="brand-mark">${ic("grid")}</span><b>Pocketbook</b></div>
-    <nav class="cap" aria-label="Main">${NAV.slice(0, 5).map(([r, l, i]) => `<button class="nav ${S.ui.route === r ? "on" : ""}" data-act="nav" data-r="${r}" ${S.ui.route === r ? 'aria-current="page"' : ""}>${ic(i)}<span>${l}</span></button>`).join("")}</nav>
+    <nav class="cap" aria-label="Main">${NAV.slice(0, 5).map(([r, l, i]) => `<button class="nav ${S.ui.route === r ? "on" : ""}" data-act="nav" data-r="${r}" aria-label="${l}" title="${l}" ${S.ui.route === r ? 'aria-current="page"' : ""}>${ic(i)}<span>${l}</span></button>`).join("")}</nav>
     ${userBlock()}`;
   const main = document.getElementById("main"), ae = document.activeElement, fid = ae && ae.id, sel = ae && ae.selectionStart;
   const gs = document.getElementById("gscroll"), gx = gs ? gs.scrollLeft : null;
   const sig = S.ui.route + "|" + S.ui.listId + "|" + S.ui.challengeId, same = sig === lastRoute, top = main.scrollTop;
   main.innerHTML = VIEWS[S.ui.route]();
-  main.classList.toggle("fit", S.ui.route === "dashboard" || S.ui.route === "calendar"); fitRows(); fitHist(); showNewRows(seenIds); document.querySelectorAll(".row[tabindex][data-act]").forEach(r => { if (!r.querySelector("button, input")) r.setAttribute("role", "button"); else r.setAttribute("aria-label", "Edit " + ((r.querySelector(".t > div") || r).textContent || "").trim()); });
+  main.classList.toggle("fit", S.ui.route === "dashboard" || S.ui.route === "calendar"); fitRows(); fitHist(); if (keep) keep.boxes.forEach((t, i) => { const b = document.querySelectorAll(BUD_SCROLLERS)[i]; if (b && t) b.scrollTop = t; }); showNewRows(seenIds); document.querySelectorAll(".row[tabindex][data-act]").forEach(r => { if (!r.querySelector("button, input")) r.setAttribute("role", "button"); else r.setAttribute("aria-label", "Edit " + ((r.querySelector(".t > div") || r).textContent || "").trim()); });
   if (same) { main.scrollTop = top; main.firstElementChild.style.animation = "none"; } else main.scrollTop = 0;
   lastRoute = sig;
+  if (keep && same) budgetSlide(keep);
 
   if (POP) { document.querySelectorAll(POP).forEach(el => el.classList.add("pop")); POP = null; }
   const ng = document.getElementById("gscroll");
