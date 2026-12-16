@@ -10,7 +10,7 @@ A private, single-user web app for the everyday admin of life: money, small chal
 | **Stack** | One HTML file, plain JavaScript and CSS, no build step |
 | **Data** | Stored in the browser (localStorage), per device |
 | **Design** | [DESIGN.md](DESIGN.md) · Figma file `V7EWhteSdmlNy4gnsiyQJC`, page "Pocketbook" |
-| **Last updated** | 7 December 2026 |
+| **Last updated** | 16 December 2026 |
 
 ---
 
@@ -201,6 +201,7 @@ Main data areas:
 
 - **One file:** `index.html` holds the markup, styles and script. No framework, no build step, no dependencies.
 - **Run locally:** open the file in a browser (double-click). Avoid in-app file previews, which may not keep saved data.
+- **Live address:** https://kingrat91.github.io/pocketbook/ (GitHub Pages, published from `index.html` on the `main` branch).
 - **Structure inside the script:**
   - state object `S`, saved with `save()`;
   - `commit()` saves and re-renders;
@@ -208,7 +209,8 @@ Main data areas:
   - actions, change and input handlers wired through `data-act`, `data-chg` and `data-inp` attributes;
   - `openForm()` builds every modal.
 - **Forms** are handled in script rather than by the browser's form submission, so they also work where submission is blocked (for example inside a file preview).
-- **Hosting:** currently a private Claude artifact. Moving to a personal GitHub repository is planned (see Roadmap).
+- **Hosting:** GitHub Pages from this repository. Every change merged into `main` goes live within a minute or two.
+- **Turning on GitHub Pages (once):** on github.com open the repository → **Settings** → **Pages** (left menu) → under *Build and deployment* set **Source** to *Deploy from a branch*, **Branch** to `main` and folder `/ (root)` → **Save**. After a minute the page shows the live address.
 
 ---
 
@@ -231,6 +233,7 @@ Main data areas:
 | 4 Dec 2026 | Consistent empty states on Home; the word "challenge" used everywhere. |
 | 4 Dec 2026 | Navigation order: Home, Budget, Challenges, Planner, Calendar. |
 | 4 Dec 2026 | Confetti stays multicolour. |
+| 16 Dec 2026 | Hosted on GitHub Pages; the app file is now `index.html`. |
 
 ---
 
