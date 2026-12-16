@@ -239,6 +239,7 @@ Main data areas:
 | 4 Dec 2026 | Navigation order: Home, Budget, Challenges, Planner, Calendar. |
 | 4 Dec 2026 | Confetti stays multicolour. |
 | 16 Dec 2026 | Hosted on GitHub Pages; the app file is now `index.html`. |
+| 16 Dec 2026 | Sign-in limited to one personal Google account (Testing mode, sign-ups off, Email provider off, policy by email). Kept separate from the work Google account. |
 | 16 Dec 2026 | Google sign-in and Supabase sync, local copy first. Conflicts: newest copy wins, the other is kept as a restorable backup. Sign-in screen reuses the PIN screen layout. |
 
 ---
@@ -299,16 +300,20 @@ create policy "Owner only" on public.pocketbook for all to authenticated
 3. **Project Settings → API**: copy the Project URL and the anon / publishable key into `SYNC_CFG` in `index.html`. Never use the `service_role` / secret key.
 
 ### 10.3 Google sign-in
-1. In Google Cloud Console create a project, set up the OAuth consent screen (External, **Testing** mode, add only your own Google account as a test user), then create an OAuth client ID of type *Web application* with the redirect URI that Supabase shows (Authentication → Sign In / Providers → Google, "Callback URL").
-2. Paste the client ID and secret into Supabase's Google provider and enable it.
+1. In Google Cloud Console, signed in with the **personal** Google account (not the work account), create a project "Pocketbook".
+2. **Google Auth Platform** → Get started: app name Pocketbook, External. Under **Audience** keep the status **Testing** and add your own Gmail as the only test user.
+3. **Clients** → Create client → *Web application*, name "Pocketbook web". JavaScript origin `https://kingrat91.github.io`; redirect URI = Supabase's callback URL (`https://<project>.supabase.co/auth/v1/callback`). Leave "AI-powered agent" unticked.
+4. In Supabase, Authentication → Sign In / Providers → **Google**: enable, paste the Client ID and Client secret, Save. Turn **Email** off (Google is the only way in).
 3. Supabase → Authentication → **URL Configuration**: Site URL and Redirect URLs = `https://kingrat91.github.io/pocketbook/`.
 
 ### 10.4 Locking it to one account
 Three locks, any one of which keeps others out:
 - Google consent screen in Testing mode with only you as a test user.
-- After your first successful sign-in: Supabase → Authentication → Sign In / Providers → turn off **Allow new users to sign up**.
+- After your first successful sign-in: Supabase → Authentication → Sign In / Providers → turn off **Allow new users to sign up**. (Done.)
 - The row-level security policy above only answers to your email.
 
+**Adding someone later:** add their Gmail as a test user in Google, turn sign-ups back on (or invite them under Authentication → Users), and add their email to the policy. Each account gets its own separate Pocketbook; nothing is shared between accounts.
+
 ### 10.5 Phone
-Open the address in Chrome on Android, sign in, then ⋮ → **Add to home screen** (or **Install app**).
+Open the address in Chrome on Android, sign in first, then ⋮ → **Add to home screen** → **Install** (or **Install app**). It opens full screen with the Pocketbook icon and shares the sign-in with Chrome.
 
