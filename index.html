@@ -1403,13 +1403,13 @@ async function token() {
   catch (e) { if (e.status >= 400 && e.status < 500) { signedOut("Please sign in again."); } throw e; }
   return SESSION.access_token;
 }
-async function rest(method, query, body, prefer) {
+async function rest(method, query, body, prefer, path = "pocketbook") {
   const headers = { apikey: SYNC_CFG.key, Authorization: "Bearer " + await token(), "Content-Type": "application/json" };
   if (prefer) headers.Prefer = prefer;
-  const res = await fetch(`${SYNC_CFG.url}/rest/v1/pocketbook${query}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(`${SYNC_CFG.url}/rest/v1/${path}${query}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   if (res.status === 409) return null;                       /* row already exists: someone else got there first */
   if (res.status === 401) { signedOut("Please sign in again."); throw new Error("Signed out"); }
-  if (!res.ok) throw new Error(`Server said ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) { const e = new Error(`Server said ${res.status}: ${(await res.text()).slice(0, 200)}`); e.status = res.status; throw e; }
   return res.status === 204 || method === "POST" ? [] : res.json();
 }
 /* Upload the local copy. With `base`, only if the account copy is still the one we last saw. */
@@ -1423,6 +1423,41 @@ async function upload(json, base) {
   return true;
 }
 function keepBackup(data, from) { writeLS(BACKUP_KEY, { at: Date.now(), from, data }); }
+/* Earlier versions: Supabase keeps old copies in pocketbook_history (at most one an hour, the latest 50; README 10.2).
+   Before a big change (Erase, Import, Load example, Restore) the app keeps this device's copy as the local backup and marks
+   META.snap, so the next sync first asks Supabase to save the account copy as a version, skipping the hourly rule. */
+function beforeBigChange(from) { if (!syncOn()) return; keepBackup(JSON.parse(syncJson()), from); META.snap = true; writeLS(META_KEY, META); }
+async function saveVersionNow() {
+  try { await rest("POST", "", {}, null, "rpc/pocketbook_save_version"); }
+  catch (e) { if (!e.status || e.status >= 500) throw e; }      /* not set up yet (404) or refused: don't hold up syncing */
+  delete META.snap; writeLS(META_KEY, META);
+}
+const verDate = t => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : "numeric", hour: "2-digit", minute: "2-digit" });
+function versionsView(st) {
+  const b = readLS(BACKUP_KEY), row = (id, t, sub) => `<div class="row"><div class="t"><div>${verDate(t)}</div><div class="sub">${sub}</div></div><button type="button" class="btn sm" data-act="restoreVersion" data-id="${id}" data-t="${t}">Restore</button></div>`;
+  const rows = (st.list || []).filter(v => !(v.changed_at === META.base && !isDirty())).map(v => row(v.id, v.changed_at, "Your account"));
+  if (b) rows.push(row("local", b.at, "This device · " + (/^before/.test(b.from) ? b.from : "from " + b.from)));
+  rows.sort((x, y) => +/data-t="(\d+)"/.exec(y)[1] - +/data-t="(\d+)"/.exec(x)[1]);
+  const msg = st.msg || (st.list && !rows.length ? "No earlier versions yet." : "");
+  return (msg ? `<p class="desc" role="status">${msg}</p>` : "") + (rows.length ? `<div class="rows">${rows.join("")}</div>` : "");
+}
+function openVersions() {
+  const cfg = { title: "Earlier versions", fields: [] }, show = st => { if (FORM !== cfg) return; cfg.html = versionsView(st); openForm(cfg); };
+  cfg.html = ""; openForm(cfg);
+  if (!navigator.onLine) { show({ msg: "Earlier versions need an internet connection." }); return; }
+  show({ msg: "Loading…" });
+  rest("GET", "?select=id,changed_at&order=changed_at.desc", null, null, "pocketbook_history")
+    .then(list => show({ list }))
+    .catch(e => show({ msg: e.status === 404 ? "Earlier versions aren't set up in Supabase yet." : navigator.onLine ? "Couldn't load earlier versions. Try again in a moment." : "Earlier versions need an internet connection." }));
+}
+async function restoreVersion(id) {
+  try {
+    const v = id === "local" ? readLS(BACKUP_KEY) : (await rest("GET", `?select=data&id=eq.${+id}`, null, null, "pocketbook_history"))[0];
+    if (!v || !v.data) throw new Error("Version not found");
+    const ui = S.ui, locked = S.settings.locked;
+    beforeBigChange("before restoring"); S = migrate(v.data); S.ui = ui; S.settings.locked = locked; commit(); toast("Earlier version restored");
+  } catch (e) { console.warn("Restore:", e); toast(navigator.onLine ? "Couldn't restore that version. Try again." : "Restoring needs an internet connection."); }
+}
 function applyRemote(row) {
   const ui = S.ui, locked = S.settings.locked;
   S = migrate(row.data); S.ui = { ...S.ui, ...ui }; S.settings.locked = locked;
@@ -1439,6 +1474,7 @@ async function syncNow() {
   SYNC.busy = true; setSync("syncing");
   try {
     noteLocal();
+    if (META.snap) await saveVersionNow();
     for (let tries = 0; tries < 3; tries++) {
       const head = (await rest("GET", "?select=changed_at"))[0];
       const json = syncJson(), dirty = isDirty();
@@ -1448,9 +1484,9 @@ async function syncNow() {
       if (FORM) { SYNC.waiting = true; break; }                  /* don't swap data under an open form; retry when it closes */
       const row = (await rest("GET", "?select=data,changed_at"))[0]; if (!row) continue;
       if (!dirty || !hasData(S)) { applyRemote(row); break; }
-      /* Both copies changed: the newer one wins, the other is kept as a backup (Settings → Restore). */
+      /* Both copies changed: the newer one wins, the other is kept as a backup (Settings → Earlier versions). */
       if ((META.changedAt || 0) > row.changed_at) { keepBackup(row.data, "your account"); if (await upload(json, row.changed_at)) break; }
-      else { keepBackup(JSON.parse(json), "this device"); applyRemote(row); setTimeout(() => toast("Updated from your other device. Your edits here are in Settings → Restore.")); break; }
+      else { keepBackup(JSON.parse(json), "this device"); applyRemote(row); setTimeout(() => toast("Updated from your other device. Your edits here are in Settings → Earlier versions.")); break; }
     }
     setSync("ok");
   } catch (e) { setSync(navigator.onLine ? "error" : "offline", e); }
@@ -2138,7 +2174,7 @@ function viewSettings() {
     ${S.settings.currency !== "EUR" ? `<div class="setrow"><div class="t"><b>Euro exchange rate</b><span class="sub">Used when you enter an amount in euros. Amounts are saved in ${esc(S.settings.currency)} at this rate.</span></div><div class="fxg" style="align-items:center;width:200px"><span class="sub" style="white-space:nowrap">1 EUR =</span><input class="inp" type="number" step="any" min="0" id="set-rate" aria-label="Euro exchange rate" value="${S.settings.eurRate}" data-chg="setRate" style="width:100%"></div></div>` : ""}
   </section>
   <section class="card">
-    ${syncOn() ? `<div class="setrow"><div class="t"><b>Sync</b><span class="sub"><span id="sync-status">${syncText()}</span>. Signed in with Google; a copy is kept on this device so Pocketbook also works offline.</span></div>${readLS(BACKUP_KEY) ? `<button class="btn" data-act="restoreBackup">Restore previous copy</button>` : ""}<button class="btn" data-act="signOut">Sign out</button></div>` : ""}
+    ${syncOn() ? `<div class="setrow"><div class="t"><b>Sync</b><span class="sub"><span id="sync-status">${syncText()}</span>. Signed in with Google; a copy is kept on this device so Pocketbook also works offline.</span></div><button class="btn" data-act="versions">Earlier versions</button><button class="btn" data-act="signOut">Sign out</button></div>` : ""}
     <div class="setrow"><div class="t"><b>Back up or move your data</b><span class="sub">${syncOn() ? "Export a backup file to keep a copy of your own. Import replaces everything, on all your devices." : `Everything is stored in this browser on this device${storageOk ? "" : ' <span class="bad">(storage is unavailable here, so changes will not be kept)</span>'}. Export a backup to keep it safe or to move it to another device.`}</span></div><button class="btn" data-act="exportData">Export</button><button class="btn" data-act="importData">Import</button></div>
     <div class="setrow"><div class="t"><b>Example data</b><span class="sub">Replace everything with a filled-in example to explore the app.</span></div><button class="btn" data-act="loadSample">Load example</button></div>
     <div class="setrow"><div class="t"><b>Erase everything</b><span class="sub">Delete all budgets, lists and challenges ${syncOn() ? "from your account and every device" : "from this browser"}.</span></div><button class="btn danger" data-act="resetData">Erase all data</button></div>
@@ -2340,8 +2376,8 @@ const A = {
   signOut: () => { noteLocal(); confirmDlg("Sign out?", (isDirty() ? "Some changes haven't synced yet and will be lost. " : "") + "Your data stays in your account. This device's copy is removed until you sign in again.", "Sign out", () => {
     const t = SESSION; if (t) fetch(`${SYNC_CFG.url}/auth/v1/logout`, { method: "POST", headers: { apikey: SYNC_CFG.key, Authorization: "Bearer " + t.access_token } }).catch(() => {});
     [META_KEY, BACKUP_KEY, AUTH_KEY].forEach(k => writeLS(k, null)); META = {}; SESSION = null; S = blank(); }); },
-  restoreBackup: () => { const b = readLS(BACKUP_KEY); if (!b) return; confirmDlg("Restore the previous copy?", `This brings back the copy from ${b.from}, saved ${new Date(b.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. What you see now is kept as the previous copy.`, "Restore", () => {
-    const ui = S.ui, locked = S.settings.locked; keepBackup(JSON.parse(syncJson()), "before restoring"); S = migrate(b.data); S.ui = ui; S.settings.locked = locked; setTimeout(() => toast("Previous copy restored")); }); },
+  versions: () => openVersions(),
+  restoreVersion: d => confirmDlg("Restore this version?", `This brings back your Pocketbook as it was on ${verDate(+d.t)}, on all your devices. What you see now is kept as an earlier version.`, "Restore", () => setTimeout(() => restoreVersion(d.id))),
   logout: () => { UM = false; if (!S.settings.pin) { renderUser(); pinForm(true); return; } S.settings.locked = true; PINBUF = ""; PINERR = false; commit(); },
   photoPick: () => document.getElementById("photo-in").click(),
   photoDel: () => { S.settings.photo = ""; commit(); },
@@ -2415,14 +2451,14 @@ const A = {
     if (i.weekly && d.d >= weekStart(i.today) && i.wkDone === i.times) celebrate(`${c.name}: done for this week`); else if (!i.weekly && c.duration && i.done === c.duration) celebrate(`${c.name} complete`); } commit(); },
   actDel: d => { const c = curCh(); c.activities = c.activities.filter(a => a.id !== d.id); Object.values(c.checks).forEach(day => delete day[d.id]); commit(); },
   // data
-  loadSample: () => { const go = () => { S = sampleData(); }; const has = S.lists.length || S.challenges.length || Object.keys(S.budget.months).length; if (has) confirmDlg("Replace your data with the example?", "Your current budgets, lists and challenges will be overwritten.", "Replace", go); else { go(); commit(); toast("Example data loaded"); } },
-  resetData: () => confirmDlg("Erase all data?", (syncOn() ? "This removes everything from your account and every device" : "This removes everything from this browser") + " and cannot be undone. Export a backup first if you might want it back.", "Erase everything", () => { const s = S.settings; S = blank(); S.settings.currency = s.currency; S.settings.name = s.name; S.ui.route = "prefs"; }),
+  loadSample: () => { const go = () => { beforeBigChange("before loading the example"); S = sampleData(); }; const has = S.lists.length || S.challenges.length || Object.keys(S.budget.months).length; if (has) confirmDlg("Replace your data with the example?", "Your current budgets, lists and challenges will be overwritten.", "Replace", go); else { go(); commit(); toast("Example data loaded"); } },
+  resetData: () => confirmDlg("Erase all data?", (syncOn() ? "This removes everything from your account and every device" : "This removes everything from this browser") + " and cannot be undone. Export a backup first if you might want it back.", "Erase everything", () => { beforeBigChange("before erasing"); const s = S.settings; S = blank(); S.settings.currency = s.currency; S.settings.name = s.name; S.ui.route = "prefs"; }),
   exportData: () => { const json = JSON.stringify(S, null, 1);
     openForm({ title: "Export backup", desc: "Copy this text and keep it somewhere safe, or download it as a file. Use Import on another device to restore it.", fields: [], html: `<div class="fld"><textarea class="inp mono" id="exp-text" rows="8" readonly>${esc(json)}</textarea></div><div class="quick"><button type="button" class="btn" data-act="copyExport">Copy to clipboard</button><button type="button" class="btn" data-act="downloadExport">Download file</button></div>` }); },
   copyExport: () => { const t = document.getElementById("exp-text"); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast("Copied"), () => { try { document.execCommand("copy"); toast("Copied"); } catch (e) { toast("Select the text and copy it manually"); } }); },
   downloadExport: () => { try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([document.getElementById("exp-text").value], { type: "application/json" })); a.download = `life-dashboard-${today()}.json`; a.click(); } catch (e) { toast("Download is not available here. Use Copy instead."); } },
   importData: () => openForm({ title: "Import backup", desc: "Paste a backup or choose a backup file. " + (syncOn() ? "This replaces everything in Pocketbook, on all your devices." : "This replaces everything currently in this browser."), submit: "Import and replace", fields: [{ name: "json", label: "Backup text", type: "textarea", rows: 7, required: true }], html: `<div class="fld"><input type="file" id="imp-file" accept=".json,application/json" data-chg="impFile"></div>`,
-    onSubmit: v => { try { const d = JSON.parse(v.json); if (!d || !d.budget || !Array.isArray(d.lists)) throw 0; S = migrate(d); S.ui.route = "dashboard"; setTimeout(() => toast("Backup imported")); } catch (e) { setTimeout(() => toast("That doesn't look like a valid backup")); } } })
+    onSubmit: v => { try { const d = JSON.parse(v.json); if (!d || !d.budget || !Array.isArray(d.lists)) throw 0; beforeBigChange("before importing"); S = migrate(d); S.ui.route = "dashboard"; setTimeout(() => toast("Backup imported")); } catch (e) { setTimeout(() => toast("That doesn't look like a valid backup")); } } })
 };
 /* change + input handlers (input handlers save without re-rendering, so typing is never interrupted) */
 const C = {

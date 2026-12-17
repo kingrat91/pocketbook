@@ -184,7 +184,8 @@ Each challenge is one small, separate habit (for example "No sugar" or "Gym").
 - All data is saved as one JSON object in the browser's localStorage under the key `life-dashboard.v1`, so the app opens and saves without internet.
 - **Sync:** after signing in with Google, every change is copied to Supabase (one row per account in the table `pocketbook`) a moment after it is made, or as soon as the device is back online. Other devices pick it up when they open, come back online, return to the foreground, or once a minute.
 - **Not synced:** the current page and other view state (`ui`), and whether the PIN lock is on (each device locks separately).
-- **Conflicts:** if both devices were edited while offline, the copy changed most recently wins everywhere. The other copy is kept on that device as a backup: Settings → Sync → **Restore previous copy**.
+- **Conflicts:** if both devices were edited while offline, the copy changed most recently wins everywhere. The other copy is kept on that device as a backup, listed under Settings → Sync → **Earlier versions**.
+- **Earlier versions:** Supabase keeps older copies of the account data in the table `pocketbook_history`: when the data changes it saves the copy being replaced, at most once an hour, and keeps the latest 50. Right before **Erase everything**, **Import**, **Load example** or **Restore**, the app also asks Supabase to save the current copy straight away (if offline, as soon as it's back online) and keeps this device's copy as the local backup. Settings → Sync → **Earlier versions** lists them by date and time with **Restore**. Restoring syncs to every device, and the copy it replaces stays restorable. Listing account versions needs internet; the local backup works offline.
 - **Sign out** (Settings → Sync) removes this device's copy; the data stays in the account.
 - **Moving data by hand:** Settings → Export, then Settings → Import. Import replaces everything, on all devices.
 - **Migrations** run on load, so older data keeps working. Example: challenges that used to contain several activities are split into separate challenges, keeping every tick.
@@ -248,6 +249,7 @@ Main data areas:
 | 16 Dec 2026 | Hosted on GitHub Pages; the app file is now `index.html`. |
 | 16 Dec 2026 | Sign-in limited to one personal Google account (Testing mode, sign-ups off, Email provider off, policy by email). Kept separate from the work Google account. |
 | 16 Dec 2026 | Google sign-in and Supabase sync, local copy first. Conflicts: newest copy wins, the other is kept as a restorable backup. Sign-in screen reuses the PIN screen layout. |
+| 17 Dec 2026 | Earlier versions kept in Supabase (at most one an hour, latest 50), plus a version saved right before Erase, Import, Load example and Restore. Settings → Sync → Earlier versions replaces "Restore previous copy". |
 
 ---
 
@@ -304,7 +306,65 @@ create policy "Owner only" on public.pocketbook for all to authenticated
   with check (user_id = auth.uid() and auth.jwt() ->> 'email' = 'YOUR_EMAIL@gmail.com');
 ```
 
-3. **Project Settings → API**: copy the Project URL and the anon / publishable key into `SYNC_CFG` in `index.html`. Never use the `service_role` / secret key.
+3. **Earlier versions** (added later; run as a second query, again with your email only here, in both places):
+
+```sql
+-- Older copies of each account's data. The app can only read them.
+create table public.pocketbook_history (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references auth.users on delete cascade,
+  data       jsonb not null,
+  changed_at bigint not null,
+  saved_at   timestamptz not null default now()
+);
+create index pocketbook_history_user on public.pocketbook_history (user_id, saved_at desc);
+alter table public.pocketbook_history enable row level security;
+revoke all on public.pocketbook_history from anon, authenticated;
+grant select on public.pocketbook_history to authenticated;
+create policy "Owner reads" on public.pocketbook_history for select to authenticated
+  using (user_id = auth.uid() and auth.jwt() ->> 'email' = 'YOUR_EMAIL@gmail.com');
+
+-- Saves one copy (skipping a copy that's already saved) and keeps the newest 50 per account.
+create function public.pocketbook_keep_version(uid uuid, d jsonb, c bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.pocketbook_history where user_id = uid and changed_at = c) then return; end if;
+  insert into public.pocketbook_history (user_id, data, changed_at) values (uid, d, c);
+  delete from public.pocketbook_history where user_id = uid and id not in (
+    select id from public.pocketbook_history where user_id = uid order by saved_at desc, id desc limit 50);
+end $$;
+revoke all on function public.pocketbook_keep_version(uuid, jsonb, bigint) from public, anon, authenticated;
+
+-- When the data changes, save the copy being replaced, at most once an hour.
+create function public.pocketbook_history_trigger() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.data is distinct from new.data and not exists (
+    select 1 from public.pocketbook_history where user_id = old.user_id and saved_at > now() - interval '1 hour') then
+    perform public.pocketbook_keep_version(old.user_id, old.data, old.changed_at);
+  end if;
+  return new;
+end $$;
+revoke all on function public.pocketbook_history_trigger() from public, anon, authenticated;
+create trigger pocketbook_history after update on public.pocketbook
+  for each row execute function public.pocketbook_history_trigger();
+
+-- The app calls this right before Erase, Import, Load example and Restore: save the current copy now.
+create function public.pocketbook_save_version() returns void
+language plpgsql security definer set search_path = '' as $$
+declare r public.pocketbook;
+begin
+  if auth.jwt() ->> 'email' is distinct from 'YOUR_EMAIL@gmail.com' then raise exception 'Not allowed'; end if;
+  select * into r from public.pocketbook where user_id = auth.uid();
+  if found then perform public.pocketbook_keep_version(r.user_id, r.data, r.changed_at); end if;
+end $$;
+revoke all on function public.pocketbook_save_version() from public, anon;
+grant execute on function public.pocketbook_save_version() to authenticated;
+```
+
+   Without this step Pocketbook still syncs; Earlier versions then only shows the copy kept on this device.
+
+4. **Project Settings → API**: copy the Project URL and the anon / publishable key into `SYNC_CFG` in `index.html`. Never use the `service_role` / secret key.
 
 ### 10.3 Google sign-in
 1. In Google Cloud Console, signed in with the **personal** Google account (not the work account), create a project "Pocketbook".
@@ -317,9 +377,9 @@ create policy "Owner only" on public.pocketbook for all to authenticated
 Three locks, any one of which keeps others out:
 - Google consent screen in Testing mode with only you as a test user.
 - After your first successful sign-in: Supabase → Authentication → Sign In / Providers → turn off **Allow new users to sign up**. (Done.)
-- The row-level security policy above only answers to your email.
+- The row-level security policies above only answer to your email.
 
-**Adding someone later:** add their Gmail as a test user in Google, turn sign-ups back on (or invite them under Authentication → Users), and add their email to the policy. Each account gets its own separate Pocketbook; nothing is shared between accounts.
+**Adding someone later:** add their Gmail as a test user in Google, turn sign-ups back on (or invite them under Authentication → Users), and add their email to the policies and to `pocketbook_save_version`. Each account gets its own separate Pocketbook; nothing is shared between accounts.
 
 ### 10.5 Phone
 Open the address in Chrome on Android, sign in first, then ⋮ → **Add to home screen** → **Install** (or **Install app**). It opens full screen with the Pocketbook icon and shares the sign-in with Chrome.
