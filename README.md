@@ -238,6 +238,8 @@ Main data areas:
 | 16 Dec 2026 | Swipe between pages on phones, ← / → keys on the laptop. No trackpad swipe, which already means Back/Forward in the browser. |
 | 16 Dec 2026 | Phones: smaller page headers with the main action top right; the greeting leaves out the name. Everywhere: Settings/Profile titles match the other pages, and empty-state buttons are pills. |
 | 16 Dec 2026 | Phones: Planner list items get a "⋯" menu and a drag handle; Calendar becomes a week strip plus agenda. Chosen from two options each. |
+| 17 Dec 2026 | Bill and income forms drop the Description field. Descriptions saved earlier stay in the data (and backups), just hidden. |
+| 17 Dec 2026 | The last 13px text (dialog descriptions, toast, empty states, Back link) moves to 14px, so text sizes are even everywhere. |
 | 4 Dec 2026 | Installments get a paid checkbox, placed before the row and centred. |
 | 4 Dec 2026 | Income and bill rows show the name only (no notes, no euro price). |
 | 4 Dec 2026 | Planner categories become a fixed set with icons, picked from a dropdown. |
@@ -264,8 +266,6 @@ Main data areas:
 
 ### Open questions
 
-- Remove the Description field from the bill and income forms, now that it isn't shown on the page?
-- Align the remaining 13px text in the app to 14px (even sizes)?
 - Faded, dashed installment checkbox in months with no payment due?
 
 ---

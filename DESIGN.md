@@ -31,7 +31,7 @@ The visual language, design rules and components of Pocketbook, and how design w
 
 ## 2. Design rules
 
-- **Even sizes only.** No odd numbers for sizes, spacing or font sizes.
+- **Even sizes only.** No odd numbers for sizes, spacing or font sizes. Small text is 12px (labels, captions) or 14px (body, descriptions, empty states); nothing at 13px.
 - **Nested auto layout.** Group from the innermost pair outward, each group with its own gap (for example: title + line, then + icon, then + button, then + the card header), so every spacing can be tuned for hierarchy.
 - **Separate groups for content and actions**, so their spacing can differ.
 - **Dividers are their own elements** between rows, never a stroke on the row, so changing the gap keeps the line centred.
