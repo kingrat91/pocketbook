@@ -23,7 +23,7 @@
 
 Fixed and re-tested: #1 (button contrast, option B: white text with a slightly deeper fill on Violet, Red and Pink; dark text on Lime, Cyan, Yellow and Orange), #3, #5, #6, #7, #8, #11, #12, #13. Event text in calendar cells was lightened as well.
 The automated scan now reports no contrast or labelling issues on any page, in any of the 7 themes.
-Still open: #9 (keyboard reordering of budget rows) and #10 (24px hit areas).
+17 December 2026: #9 and #10 fixed and re-tested. Budget rows (income, bills, installments) have Move up / Move down in their edit dialog. Checkboxes, challenge ticks, the Savings "Recent" and "View all" links, the Back link and the moon on Home now have a hit area of at least 24px (44px on phones), with the same visual size. While testing #9 we also fixed a bug behind #7: Enter on a budget row opened its dialog and the same key press saved and closed it at once. Every finding in this audit is now fixed.
 
 ---
 
@@ -93,7 +93,7 @@ Form errors already show a red border with a message ("Type the amount as a numb
 | Avatar menu | ✅ | ✅ | ✅ | — |
 | Calendar legend (ⓘ) | ✅ shows on focus | — | — | — |
 | Mini calendar tooltips | ✅ focusable | opens day | — | ❌ no tooltip on focus |
-| Budget row reorder | — | — | — | ❌ drag only |
+| Budget row reorder | — | Move up / Move down in the edit dialog | — | ✅ |
 
 ## Screen Reader (code review)
 

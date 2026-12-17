@@ -127,7 +127,7 @@ A fixed two-column layout, month by month (month switcher in the header).
 | **Income** | Income rows with a footer total. Shows 3 rows, then scrolls. |
 | **Savings** | Current balance and a "Recent" history that fills the space next to Income (green for money added, red for withdrawals) and scrolls. "+" opens Update savings with an Add money / Withdraw switch. Clicking the balance opens the full history and Set balance. |
 | **Additional expenses** | One-off expenses with date and category. Shows 5 rows, then scrolls. |
-| **Installments** | Plans with progress ("4 of 12 paid · last payment Jul 2027 · 120,000 left") and a paid checkbox for the current month. Shows 3, then scrolls. |
+| **Installments** | Plans with progress ("4 of 12 paid · last payment Jul 2027 · 120,000 left") and a paid checkbox for the current month (faded and dashed in a month with no payment due). Shows 3, then scrolls. |
 | **Monthly bills** | "Paid 3 of 8" bar, a paid checkbox per bill, a footer total. Fills the column and scrolls. Unpaid bills stay on top; a bill ticked as paid slides down below them (the same goes for installments). |
 
 Behaviour:
@@ -138,7 +138,7 @@ Behaviour:
 - Amount fields add thousands separators while typing and accept `5000`, `5,000`, `5.000`, `5 000`, `12,50`.
 - A new installment can start with "Already paid for this month".
 - A newly added row scrolls into view and is highlighted briefly.
-- Rows can be reordered by dragging the grip that appears on hover.
+- Rows can be reordered by dragging the grip that appears on hover, or with Move up / Move down in the row's edit dialog (keyboard friendly). Bills and installments move within their group (unpaid, paid, not due).
 
 ### 4.3 Challenges
 Each challenge is one small, separate habit (for example "No sugar" or "Gym").
@@ -235,9 +235,13 @@ Main data areas:
 | 4 Dec 2026 | Savings uses one "+" with an Add money / Withdraw switch instead of two buttons. |
 | 16 Dec 2026 | Phones: docked bottom bar with icons only, and a split Home header (greeting left, time right). Chosen from two options each. |
 | 16 Dec 2026 | Paid bills and installments move below the unpaid ones. |
+| 17 Dec 2026 | Budget rows get Move up / Move down in their edit dialog (like Planner), as the keyboard alternative to dragging. Small controls get a 24px hit area without growing visually. |
+| 17 Dec 2026 | Installments show a faded, dashed checkbox in months with no payment due, instead of an empty gap. |
 | 16 Dec 2026 | Swipe between pages on phones, ← / → keys on the laptop. No trackpad swipe, which already means Back/Forward in the browser. |
 | 16 Dec 2026 | Phones: smaller page headers with the main action top right; the greeting leaves out the name. Everywhere: Settings/Profile titles match the other pages, and empty-state buttons are pills. |
 | 16 Dec 2026 | Phones: Planner list items get a "⋯" menu and a drag handle; Calendar becomes a week strip plus agenda. Chosen from two options each. |
+| 17 Dec 2026 | Bill and income forms drop the Description field. Descriptions saved earlier stay in the data (and backups), just hidden. |
+| 17 Dec 2026 | The last 13px text (dialog descriptions, toast, empty states, Back link) moves to 14px, so text sizes are even everywhere. |
 | 4 Dec 2026 | Installments get a paid checkbox, placed before the row and centred. |
 | 4 Dec 2026 | Income and bill rows show the name only (no notes, no euro price). |
 | 4 Dec 2026 | Planner categories become a fixed set with icons, picked from a dropdown. |
@@ -264,9 +268,7 @@ Main data areas:
 
 ### Open questions
 
-- Remove the Description field from the bill and income forms, now that it isn't shown on the page?
-- Align the remaining 13px text in the app to 14px (even sizes)?
-- Faded, dashed installment checkbox in months with no payment due?
+None right now.
 
 ---
 
