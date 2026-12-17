@@ -127,7 +127,7 @@ A fixed two-column layout, month by month (month switcher in the header).
 | **Income** | Income rows with a footer total. Shows 3 rows, then scrolls. |
 | **Savings** | Current balance and a "Recent" history that fills the space next to Income (green for money added, red for withdrawals) and scrolls. "+" opens Update savings with an Add money / Withdraw switch. Clicking the balance opens the full history and Set balance. |
 | **Additional expenses** | One-off expenses with date and category. Shows 5 rows, then scrolls. |
-| **Installments** | Plans with progress ("4 of 12 paid · last payment Jul 2027 · 120,000 left") and a paid checkbox for the current month. Shows 3, then scrolls. |
+| **Installments** | Plans with progress ("4 of 12 paid · last payment Jul 2027 · 120,000 left") and a paid checkbox for the current month (faded and dashed in a month with no payment due). Shows 3, then scrolls. |
 | **Monthly bills** | "Paid 3 of 8" bar, a paid checkbox per bill, a footer total. Fills the column and scrolls. Unpaid bills stay on top; a bill ticked as paid slides down below them (the same goes for installments). |
 
 Behaviour:
@@ -235,6 +235,7 @@ Main data areas:
 | 4 Dec 2026 | Savings uses one "+" with an Add money / Withdraw switch instead of two buttons. |
 | 16 Dec 2026 | Phones: docked bottom bar with icons only, and a split Home header (greeting left, time right). Chosen from two options each. |
 | 16 Dec 2026 | Paid bills and installments move below the unpaid ones. |
+| 17 Dec 2026 | Installments show a faded, dashed checkbox in months with no payment due, instead of an empty gap. |
 | 16 Dec 2026 | Swipe between pages on phones, ← / → keys on the laptop. No trackpad swipe, which already means Back/Forward in the browser. |
 | 16 Dec 2026 | Phones: smaller page headers with the main action top right; the greeting leaves out the name. Everywhere: Settings/Profile titles match the other pages, and empty-state buttons are pills. |
 | 16 Dec 2026 | Phones: Planner list items get a "⋯" menu and a drag handle; Calendar becomes a week strip plus agenda. Chosen from two options each. |
@@ -266,7 +267,7 @@ Main data areas:
 
 ### Open questions
 
-- Faded, dashed installment checkbox in months with no payment due?
+None right now.
 
 ---
 
