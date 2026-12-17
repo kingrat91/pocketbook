@@ -138,7 +138,7 @@ Behaviour:
 - Amount fields add thousands separators while typing and accept `5000`, `5,000`, `5.000`, `5 000`, `12,50`.
 - A new installment can start with "Already paid for this month".
 - A newly added row scrolls into view and is highlighted briefly.
-- Rows can be reordered by dragging the grip that appears on hover.
+- Rows can be reordered by dragging the grip that appears on hover, or with Move up / Move down in the row's edit dialog (keyboard friendly). Bills and installments move within their group (unpaid, paid, not due).
 
 ### 4.3 Challenges
 Each challenge is one small, separate habit (for example "No sugar" or "Gym").
@@ -235,6 +235,7 @@ Main data areas:
 | 4 Dec 2026 | Savings uses one "+" with an Add money / Withdraw switch instead of two buttons. |
 | 16 Dec 2026 | Phones: docked bottom bar with icons only, and a split Home header (greeting left, time right). Chosen from two options each. |
 | 16 Dec 2026 | Paid bills and installments move below the unpaid ones. |
+| 17 Dec 2026 | Budget rows get Move up / Move down in their edit dialog (like Planner), as the keyboard alternative to dragging. Small controls get a 24px hit area without growing visually. |
 | 17 Dec 2026 | Installments show a faded, dashed checkbox in months with no payment due, instead of an empty gap. |
 | 16 Dec 2026 | Swipe between pages on phones, ← / → keys on the laptop. No trackpad swipe, which already means Back/Forward in the browser. |
 | 16 Dec 2026 | Phones: smaller page headers with the main action top right; the greeting leaves out the name. Everywhere: Settings/Profile titles match the other pages, and empty-state buttons are pills. |

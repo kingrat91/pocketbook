@@ -1213,6 +1213,10 @@ main input[type=number]{padding-top:0!important;padding-bottom:0!important}
   .ait .t span{font-size:12px;color:var(--muted)}.ait.done b{text-decoration:line-through;color:var(--muted)}
   .aemp{font-size:12px;color:var(--muted);min-height:32px;display:flex;align-items:center}
 }
+/* Hit areas of at least 24px (WCAG 2.2 target size) for small controls; what you see stays the same size. */
+.chk,.hc,.back,.ssort,.sall,.moonl{position:relative}
+.chk::after,.hc::after,.back::after,.ssort::after,.sall::after,.moonl::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,24px);height:max(100%,24px);transform:translate(-50%,-50%)}
+.shist{padding-top:3px;margin-top:-3px} /* room for the Recent / View all hit areas, which the clipped history box would cut */
 /* ---------- phones (up to 760px): room for the bottom bar, safe areas, 44px tap targets, scrollable modals ---------- */
 @media (max-width:760px){
   main,main.fit{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -1693,6 +1697,19 @@ document.addEventListener("pointermove", e => { if (!RD) return; document.queryS
   const el = document.elementFromPoint(e.clientX, e.clientY), row = el && el.closest(`.row[data-rk="${RD.kind}"]`); RD.over = null;
   if (row && row !== RD.row) { const r = row.getBoundingClientRect(); RD.after = e.clientY > r.top + r.height / 2; RD.over = row; row.classList.add(RD.after ? "ob" : "ot"); } });
 document.addEventListener("pointerup", () => { if (!RD) return; const R = RD; RD = null; R.row.classList.remove("dragging"); document.querySelectorAll(".row.ot,.row.ob").forEach(r => r.classList.remove("ot", "ob")); if (R.over) { reorderBudget(R.kind, R.id, R.over.dataset.id, R.after); commit(); } });
+/* Rows a budget row can swap with, in the order they're shown: bills and installments are grouped (unpaid, paid, not due), and a row moves only within its group. */
+const instRank = (i, k) => !B.instDue(i, k) ? 2 : i.paid.includes(k) ? 1 : 0;
+function rowPeers(kind, id) {
+  const k = S.ui.month;
+  if (kind === "inst") { const all = [...S.budget.installments].sort((a, b) => instRank(a, k) - instRank(b, k)), me = all.find(i => i.id === id); return me ? all.filter(i => instRank(i, k) === instRank(me, k)).map(i => i.id) : []; }
+  const arr = B.month(k, true)[kind], me = arr.find(x => x.id === id); if (!me) return [];
+  return (kind === "bills" ? [...arr].sort((a, b) => !!a.paid - !!b.paid).filter(x => !!x.paid === !!me.paid) : arr).map(x => x.id);
+}
+/* The Move up / Move down pair in an edit dialog (keyboard alternative to dragging the grip). */
+function moveHtml(kind, id) {
+  const p = rowPeers(kind, id), n = p.indexOf(id); if (p.length < 2) return "";
+  return `<div class="fld" id="mv"><div class="lab">Position</div><div class="quick"><button type="button" class="btn sm" data-act="rowMove" data-k="${kind}" data-id="${id}" data-n="-1" ${n === 0 ? "disabled" : ""}>${ic("up")}Move up</button><button type="button" class="btn sm" data-act="rowMove" data-k="${kind}" data-id="${id}" data-n="1" ${n === p.length - 1 ? "disabled" : ""}>${ic("down")}Move down</button></div></div>`;
+}
 function reorderBudget(kind, id, targetId, after) {
   const k = S.ui.month, arr = kind === "inst" ? S.budget.installments : B.month(k)[kind];
   const [it] = arr.splice(arr.findIndex(x => x.id === id), 1); let to = arr.findIndex(x => x.id === targetId); if (after) to++; arr.splice(to, 0, it);
@@ -1741,8 +1758,7 @@ function viewBudget() {
   const grip = (kind, id) => `<span class="grip" data-rg="${kind}" data-id="${id}" title="Drag to reorder" aria-hidden="true">${ic("grip")}</span>`;
   const incomeRows = m.income.map(x => `<div class="row br" data-act="editIncome" data-id="${x.id}" data-rk="income" tabindex="0">${grip("income", x.id)}${txt(x.name, "")}${amt(x)}</div>`);
   const billRows = [...m.bills].sort((a, b) => !!a.paid - !!b.paid).map(x => `<div class="row br" data-act="editBill" data-id="${x.id}" data-rk="bills" tabindex="0">${grip("bills", x.id)}${chk(x.paid, "billPaid", `data-id="${x.id}" title="${esc(x.name)} paid"`)}${txt(x.name, "", x.paid)}${amt(x, x.paid)}</div>`);
-  const instRank = i => !B.instDue(i, k) ? 2 : i.paid.includes(k) ? 1 : 0;
-  const instRows = [...S.budget.installments].sort((a, b) => instRank(a) - instRank(b)).map(i => {
+  const instRows = [...S.budget.installments].sort((a, b) => instRank(a, k) - instRank(b, k)).map(i => {
     const left = B.instLeft(i), bal = B.instBalance(i), p = i.total ? 1 - bal / i.total : 1, due = B.instDue(i, k), end = left ? B.instEnd(i) : null, done = i.count - left;
     return `<div class="row br ir ${due ? "" : "off"}" data-act="editInst" data-id="${i.id}" data-rk="inst" tabindex="0">${grip("inst", i.id)}${due ? chk(i.paid.includes(k), "instPaid", `data-id="${i.id}" title="${esc(i.name)} paid in ${monthLabel(k).split(" ")[0]}"`) : `<span class="chk ph" aria-hidden="true"></span>`}<div class="t"><div class="top"><span class="nm">${esc(i.name)}</span><span class="mo num">${nf.format(i.monthly)} ${esc(S.settings.currency)} / mo</span></div>
       <div class="bar"><i style="width:${p * 100}%"></i></div>
@@ -1789,6 +1805,7 @@ function entryForm(kind, id) {
       { name: "amount", label: `Amount (${S.settings.currency})`, type: "number", optional: true, blankNull: true, fx: true, eur: x?.eur ?? null, value: x?.amount ?? "" },
       { name: "repeat", label: "Repeat every month", type: "toggle", value: !!t, hint: `Appears automatically in every month from ${monthLabel(k)} on.` },
       { name: "fixed", label: "Same amount every month", type: "toggle", dependsOn: "repeat", value: t ? t.fixed : false, hint: "For things like internet or phone. Each month starts with this amount, and you can still change any single month." }],
+    html: x ? moveHtml(kind, x.id) : "",
     validate: v => v.repeat && v.fixed && v.amount == null ? ["amount", "Add the amount, or turn off Same amount every month."] : null,
     onSubmit: v => saveEntry(kind, x, v),
     onDelete: x && (() => deleteEntry(kind, x)) });
@@ -1845,6 +1862,7 @@ function instForm(id) {
       if (!changedPaid) Object.assign(x, { startMonth: v.startMonth, count: left + x.paid.length });
       Object.assign(x, { name: v.name, total: v.total, monthly: v.monthly });
       if (changedPaid) { if (v.paidNow) { x.paid = [...x.paid, km]; if (!B.instLeft(x)) celebrate(`${x.name} is paid off`); } else x.paid = x.paid.filter(q => q !== km); } },
+    html: x ? moveHtml("inst", x.id) : "",
     onDelete: x && (() => { S.budget.installments = S.budget.installments.filter(e => e !== x); }) });
 }
 function txForm(type, id) {
@@ -2436,6 +2454,10 @@ const A = {
   itemMenu: d => { IMENU = IMENU === d.id ? null : d.id; render(); },
   itemDueMenu: d => { IMENU = null; render(); const el = document.getElementById("due-" + d.id); if (el) try { el.showPicker(); } catch (e) { el.focus(); } },
   itemDel: d => { IMENU = null; const l = curList(); l.items = l.items.filter(i => i.id !== d.id); commit(); },
+  rowMove: d => { const p = rowPeers(d.k, d.id), a = p.indexOf(d.id), b = a + Number(d.n); if (a < 0 || b < 0 || b >= p.length) return;
+    reorderBudget(d.k, d.id, p[b], b > a); commit(); const box = document.getElementById("mv"); if (!box) return;
+    box.outerHTML = moveHtml(d.k, d.id); const btns = [...document.querySelectorAll('#mv [data-act="rowMove"]')], same = btns.find(x => x.dataset.n === d.n && !x.disabled);
+    (same || btns.find(x => !x.disabled) || document.getElementById("dlg")).focus(); toast(d.n < 0 ? "Moved up" : "Moved down"); },
   itemMove: d => { const l = curList(), a = l.items.findIndex(i => i.id === d.id), b = a + Number(d.n); if (b < 0 || b >= l.items.length) return; [l.items[a], l.items[b]] = [l.items[b], l.items[a]]; commit(); },
   clearDone: () => { const l = curList(); l.items = l.items.filter(i => !i.done); commit(); },
   // challenges
@@ -2496,7 +2518,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Tab" && document.getElementById("dlg")) { const f = [...document.querySelectorAll("#dlg button, #dlg input:not([type=hidden]), #dlg select, #dlg textarea, #dlg [tabindex]:not([tabindex='-1'])")].filter(x => !x.disabled && x.offsetParent !== null);
     if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === f.length - 1 || i === -1)) { e.preventDefault(); f[0].focus(); } } }
   if (e.key === " " && e.target.matches && e.target.matches(".row[tabindex][data-act]")) { e.preventDefault(); e.target.click(); }
-  if (e.key === "Enter" && e.target.matches(".row[tabindex]")) e.target.click();
+  if (e.key === "Enter" && e.target.matches(".row[tabindex]")) { e.preventDefault(); e.target.click(); } // preventDefault: the same Enter would otherwise submit the dialog it opens
   if (e.key === "Enter" && e.target.matches("input.txt, .act-edit input")) e.target.blur();
 });
 /* drag to reorder list items */
